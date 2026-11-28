@@ -61,12 +61,12 @@ const DB = {
     ],
 
     semiFinalMatches: [
-        { team1: "[متأهل دور 2 - 1]", score1: 0, team2: "[متأهل دور 2 - 2]", score2: 0, status: "pending" },
-        { team1: "فهد +نواف احمد", score1: 0, team2: "---", score2: 0, status: "pending" }
+      //  { team1: "[متأهل دور 2 - 1]", score1: 0, team2: "[متأهل دور 2 - 2]", score2: 0, status: "pending" },
+        { team1: "فهد +نواف احمد", score1: 0, team2: "[متأهل دور 2 - 2]", score2: 0, status: "pending" }
     ],
 
     finalMatch: {
-        team1: "[طرف 1]", score1: 0,
+        team1: "[ابوخالد+ فارس]", score1: 0,
         team2: "[طرف 2]", score2: 0,
         status: "pending"
     },
