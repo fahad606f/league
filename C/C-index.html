@@ -350,8 +350,11 @@
             document.getElementById('ad-text').innerText = DB.settings.bannerText;
         }
 
-        document.getElementById('mvp-img').src = DB.lastMvp.image;
-        document.getElementById('mvp-name').innerText = DB.lastMvp.name;
+        // 🌟 التعديل السليم هنا: جلب بيانات الـ MVP مباشرة من DB.lastMvp المحدثة من لوحة التحكم
+        if (DB.lastMvp && DB.lastMvp.name) {
+            document.getElementById('mvp-img').src = DB.lastMvp.image;
+            document.getElementById('mvp-name').innerText = DB.lastMvp.name;
+        }
 
         let players = DB.players.slice();
         
