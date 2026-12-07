@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>الرئيسية | دوري الأبطال</title>
-    <script src="data.js"></script>
+    <!-- استدعاء ديناميكي يمنع الكاش ويجلب أحدث نسخة من data.js فوراً -->
+    <script>
+        document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');
+    </script>
     <style>
         :root {
             --bg-color: #1a233a; 
@@ -193,54 +196,49 @@
             font-family: inherit;
         }
 
-        /* عداد النهائي الذهبي الكبير في مربع واحد ومن اليسار لليمين */
+        /* عداد النهائي الذهبي الكبير */
         .final-countdown-box {
             background: linear-gradient(135deg, rgba(255, 215, 0, 0.14), rgba(36, 52, 86, 0.96));
             border: 2px solid var(--gold);
             border-radius: 16px;
-            padding: 16px 18px;
+            padding: 16px 14px;
             margin: 0 auto 14px auto;
             max-width: 80%;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
         }
         .final-countdown-title {
             color: var(--gold);
-            font-size: 16px;
+            font-size: 17px;
             font-weight: bold;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
-        .final-countdown-row {
-            display: inline-flex;
-            align-items: flex-start;
+        .final-countdown-grid {
+            display: flex;
             justify-content: center;
-            gap: 8px;
-            direction: ltr;
-            unicode-bidi: isolate;
-            color: var(--gold);
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-        }
-        .cd-slot {
-            display: inline-flex;
-            flex-direction: column;
             align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
-        .cd-num {
-            font-size: 32px;
+        .countdown-unit {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 215, 0, 0.55);
+            border-radius: 12px;
+            padding: 10px 14px;
+            min-width: 78px;
+        }
+        .countdown-num {
+            color: var(--gold);
+            font-size: 30px;
             font-weight: 900;
-            line-height: 1.05;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
         }
-        .cd-sub {
-            font-size: 16px;
-            font-weight: 700;
-            line-height: 1.2;
-            margin-top: 2px;
+        .countdown-label {
+            color: var(--gold);
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 4px;
             opacity: 0.92;
-        }
-        .cd-sep {
-            font-size: 32px;
-            font-weight: 900;
-            line-height: 1.05;
         }
 
         /* الشجرة المصغرة */
@@ -392,105 +390,75 @@
     </div>
 
     <script>
+        if (DB.settings && DB.settings.showBanner) {
+            document.getElementById('ad-banner').style.display = 'block';
+            document.getElementById('ad-text').innerText = DB.settings.bannerText || "";
+        }
+
+        // يعتمد أولاً على الاسم المختار في DB.lastMvp، وإن لم يكن محدداً يبقى على نجم الجولة الماضية
+        const selectedMvpName = (DB.lastMvp && DB.lastMvp.name) ? DB.lastMvp.name.trim() : "";
+
+        let mvpPlayer = null;
+        if (selectedMvpName) {
+            const foundPlayer = Array.isArray(DB.players)
+                ? DB.players.find(p => p && p.name && p.name.trim() === selectedMvpName)
+                : null;
+
+            mvpPlayer = foundPlayer || {
+                name: selectedMvpName,
+                image: (DB.lastMvp && DB.lastMvp.image) || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+            };
+        } else {
+            const playersWithMvp = Array.isArray(DB.players)
+                ? DB.players.filter(p => p && (Number(p.mvps) || 0) > 0)
+                : [];
+            mvpPlayer = playersWithMvp.length > 0
+                ? playersWithMvp[playersWithMvp.length - 1]
+                : { name: "حسام", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png" };
+        }
+
+        if (mvpPlayer) {
+            const mvpImgEl = document.getElementById('mvp-img');
+            const mvpNameEl = document.getElementById('mvp-name');
+            if (mvpImgEl) mvpImgEl.src = mvpPlayer.image || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+            if (mvpNameEl) mvpNameEl.innerText = mvpPlayer.name;
+        }
+
+        let players = (DB.players || []).slice();
+        
+        let topScorersHtml = "";
+        let topScorers = players.sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 3);
+        topScorers.forEach((p, index) => {
+            let rank = index + 1;
+            topScorersHtml += `
+            <div class="player-stat-row">
+                <div class="player-info">
+                    <div class="rank-box">${rank}</div>
+                    <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
+                    <span>${p.name}</span>
+                </div>
+                <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.goals || 0}</div>
+            </div>`;
+        });
+        document.getElementById('top-scorers').innerHTML = topScorersHtml;
+
+        let topAssistsHtml = "";
+        let topAssists = players.sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 3);
+        topAssists.forEach((p, index) => {
+            let rank = index + 1;
+            topAssistsHtml += `
+            <div class="player-stat-row">
+                <div class="player-info">
+                    <div class="rank-box">${rank}</div>
+                    <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
+                    <span>${p.name}</span>
+                </div>
+                <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.assists || 0}</div>
+            </div>`;
+        });
+        document.getElementById('top-assists').innerHTML = topAssistsHtml;
+
         let isBracketView = false;
-
-        const ARABIC_WEEKDAYS = [
-            "الأحد",
-            "الإثنين",
-            "الثلاثاء",
-            "الأربعاء",
-            "الخميس",
-            "الجمعة",
-            "السبت"
-        ];
-
-        const MATCH_TIME_SLOTS = [
-            "18:00:00",
-            "18:30:00",
-            "19:00:00",
-            "19:30:00",
-            "20:00:00",
-            "20:30:00",
-            "21:00:00",
-            "21:30:00"
-        ];
-
-        // يبني قائمة من 15 يوماً (من اليوم الفعلي الحالي 0 وحتى نفس اليوم بعد أسبوعين 14) بأسماء الأيام
-        function getRollingDaysList() {
-            const now = new Date();
-            const baseStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-            const list = [];
-
-            for (let offset = 0; offset <= 14; offset++) {
-                const d = new Date(baseStart);
-                d.setDate(baseStart.getDate() + offset);
-                const dayName = ARABIC_WEEKDAYS[d.getDay()];
-                const label = offset === 0
-                    ? `${dayName} (اليوم)`
-                    : offset === 14
-                        ? `${dayName} (بعد أسبوعين)`
-                        : dayName;
-
-                list.push({
-                    index: offset,
-                    dayName: dayName,
-                    label: label,
-                    dateObj: d
-                });
-            }
-            return list;
-        }
-
-        function initDashboard() {
-            if (typeof DB === 'undefined' || !DB) return;
-
-            if (DB.settings && DB.settings.showBanner) {
-                document.getElementById('ad-banner').style.display = 'block';
-                document.getElementById('ad-text').innerText = DB.settings.bannerText;
-            }
-
-            let mvpPlayer = (DB.players && DB.players.find(p => p.mvps > 0)) || DB.lastMvp;
-            if (mvpPlayer && mvpPlayer.name) {
-                document.getElementById('mvp-img').src = mvpPlayer.image || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
-                document.getElementById('mvp-name').innerText = mvpPlayer.name;
-            }
-
-            let players = (DB.players || []).slice();
-            
-            let topScorersHtml = "";
-            let topScorers = players.sort((a, b) => b.goals - a.goals).slice(0, 3);
-            topScorers.forEach((p, index) => {
-                let rank = index + 1;
-                topScorersHtml += `
-                <div class="player-stat-row">
-                    <div class="player-info">
-                        <div class="rank-box">${rank}</div>
-                        <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
-                        <span>${p.name}</span>
-                    </div>
-                    <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.goals}</div>
-                </div>`;
-            });
-            document.getElementById('top-scorers').innerHTML = topScorersHtml;
-
-            let topAssistsHtml = "";
-            let topAssists = players.sort((a, b) => b.assists - a.assists).slice(0, 3);
-            topAssists.forEach((p, index) => {
-                let rank = index + 1;
-                topAssistsHtml += `
-                <div class="player-stat-row">
-                    <div class="player-info">
-                        <div class="rank-box">${rank}</div>
-                        <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
-                        <span>${p.name}</span>
-                    </div>
-                    <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.assists}</div>
-                </div>`;
-            });
-            document.getElementById('top-assists').innerHTML = topAssistsHtml;
-
-            renderMatchesSection();
-        }
 
         function toggleViewMode() {
             isBracketView = !isBracketView;
@@ -516,84 +484,13 @@
         }
 
         function isFinalCountdownEnabled() {
-            return Boolean(typeof DB !== 'undefined' && DB && DB.settings && DB.settings.showFinalCountdown);
-        }
-
-        function parseCountdownTarget(rawValue) {
-            if (!rawValue) return null;
-            if (rawValue instanceof Date) return isNaN(rawValue.getTime()) ? null : rawValue;
-
-            let str = String(rawValue).trim();
-            if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(str)) {
-                str = str.replace(/\s+/, 'T');
-            }
-            let parsed = new Date(str);
-            return isNaN(parsed.getTime()) ? null : parsed;
-        }
-
-        function resolveTimeSlot(rawTime) {
-            if (!rawTime) return "21:00:00";
-            const clean = String(rawTime).trim();
-            if (MATCH_TIME_SLOTS.includes(clean)) return clean;
-            if (/^\d{2}:\d{2}$/.test(clean)) return clean + ":00";
-            return "21:00:00";
+            return Boolean(DB.settings && DB.settings.showFinalCountdown);
         }
 
         function getFinalCountdownTargetDate() {
-            const settings = (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings : {};
-            const rollingDays = getRollingDaysList();
-
-            // إذا تم تحديد رقم اليوم المتجدد (0 حتى 14) في DB.settings
-            if (typeof settings.finalCountdownDayIndex === "number" && !isNaN(settings.finalCountdownDayIndex)) {
-                const clampedIndex = Math.max(0, Math.min(14, Math.floor(settings.finalCountdownDayIndex)));
-                const chosenDay = rollingDays[clampedIndex];
-                const timeStr = resolveTimeSlot(settings.finalCountdownTime);
-                const [hh, mm, ss] = timeStr.split(":").map(Number);
-
-                return new Date(
-                    chosenDay.dateObj.getFullYear(),
-                    chosenDay.dateObj.getMonth(),
-                    chosenDay.dateObj.getDate(),
-                    hh || 21,
-                    mm || 0,
-                    ss || 0,
-                    0
-                );
+            if (DB.settings && DB.settings.finalCountdownTarget) {
+                return new Date(DB.settings.finalCountdownTarget);
             }
-
-            // أو إذا تم تحديد اسم اليوم مباشرة (مثل "الخميس") مع تحديد هل هو الأسبوع الثاني
-            if (typeof settings.finalCountdownDayName === "string" && settings.finalCountdownDayName.trim() !== "") {
-                const targetName = settings.finalCountdownDayName.trim();
-                const startSearch = settings.finalCountdownNextWeek ? 7 : 0;
-                let found = null;
-
-                for (let i = startSearch; i < rollingDays.length; i++) {
-                    if (rollingDays[i].dayName === targetName) {
-                        found = rollingDays[i];
-                        break;
-                    }
-                }
-                if (!found) {
-                    found = rollingDays.find(d => d.dayName === targetName) || rollingDays[0];
-                }
-
-                const timeStr = resolveTimeSlot(settings.finalCountdownTime);
-                const [hh, mm, ss] = timeStr.split(":").map(Number);
-
-                return new Date(
-                    found.dateObj.getFullYear(),
-                    found.dateObj.getMonth(),
-                    found.dateObj.getDate(),
-                    hh || 21,
-                    mm || 0,
-                    ss || 0,
-                    0
-                );
-            }
-
-            const parsedDirect = parseCountdownTarget(settings.finalCountdownTarget);
-            if (parsedDirect) return parsedDirect;
-
             return new Date(Date.now() + 24 * 60 * 60 * 1000);
         }
 
@@ -602,64 +499,60 @@
             return `
             <div id="final-countdown-wrapper" class="final-countdown-box">
                 <div class="final-countdown-title">⏳ العد التنازلي للمباراة النهائية</div>
-                <div class="final-countdown-row" id="cd-inline-text">
-                    <span class="cd-slot"><span class="cd-num" id="cd-d">0</span><span class="cd-sub" id="cd-d-lbl">ايام</span></span>
-                    <span class="cd-sep">:</span>
-                    <span class="cd-slot"><span class="cd-num" id="cd-h">00</span><span class="cd-sub">ساعات</span></span>
-                    <span class="cd-sep">:</span>
-                    <span class="cd-slot"><span class="cd-num" id="cd-m">00</span><span class="cd-sub">دقائق</span></span>
-                    <span class="cd-sep">:</span>
-                    <span class="cd-slot"><span class="cd-num" id="cd-s">00</span><span class="cd-sub">ثواني</span></span>
+                <div class="final-countdown-grid">
+                    <div class="countdown-unit">
+                        <div class="countdown-num" id="cd-days">00</div>
+                        <div class="countdown-label">أيام</div>
+                    </div>
+                    <div class="countdown-unit">
+                        <div class="countdown-num" id="cd-hours">00</div>
+                        <div class="countdown-label">ساعات</div>
+                    </div>
+                    <div class="countdown-unit">
+                        <div class="countdown-num" id="cd-minutes">00</div>
+                        <div class="countdown-label">دقائق</div>
+                    </div>
+                    <div class="countdown-unit">
+                        <div class="countdown-num" id="cd-seconds">00</div>
+                        <div class="countdown-label">ثواني</div>
+                    </div>
                 </div>
             </div>`;
         }
 
-        function formatDaysLabel(days) {
-            if (days === 1) return "يوم";
-            if (days === 2) return "يومان";
-            return "ايام";
-        }
-
         function updateFinalCountdownTick() {
-            const dEl = document.getElementById('cd-d');
-            const dLblEl = document.getElementById('cd-d-lbl');
-            const hEl = document.getElementById('cd-h');
-            const mEl = document.getElementById('cd-m');
-            const sEl = document.getElementById('cd-s');
-            if (!dEl || !hEl || !mEl || !sEl) return;
+            const daysEl = document.getElementById('cd-days');
+            const hoursEl = document.getElementById('cd-hours');
+            const minutesEl = document.getElementById('cd-minutes');
+            const secondsEl = document.getElementById('cd-seconds');
+            if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
 
             const targetTime = getFinalCountdownTargetDate().getTime();
-            const diffMs = targetTime - Date.now();
+            const diff = targetTime - Date.now();
 
-            if (isNaN(targetTime) || diffMs <= 0) {
-                dEl.innerText = "0";
-                if (dLblEl) dLblEl.innerText = "ايام";
-                hEl.innerText = "00";
-                mEl.innerText = "00";
-                sEl.innerText = "00";
+            if (isNaN(targetTime) || diff <= 0) {
+                daysEl.innerText = "00";
+                hoursEl.innerText = "00";
+                minutesEl.innerText = "00";
+                secondsEl.innerText = "00";
                 return;
             }
 
-            const totalSeconds = Math.floor(diffMs / 1000);
+            const totalSeconds = Math.floor(diff / 1000);
             const days = Math.floor(totalSeconds / 86400);
-            const remainingAfterDays = totalSeconds % 86400;
-            const hours = Math.floor(remainingAfterDays / 3600);
-            const remainingAfterHours = remainingAfterDays % 3600;
-            const minutes = Math.floor(remainingAfterHours / 60);
-            const seconds = remainingAfterHours % 60;
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
 
-            dEl.innerText = String(days);
-            if (dLblEl) dLblEl.innerText = formatDaysLabel(days);
-            hEl.innerText = String(hours).padStart(2, '0');
-            mEl.innerText = String(minutes).padStart(2, '0');
-            sEl.innerText = String(seconds).padStart(2, '0');
+            daysEl.innerText = String(days).padStart(2, '0');
+            hoursEl.innerText = String(hours).padStart(2, '0');
+            minutesEl.innerText = String(minutes).padStart(2, '0');
+            secondsEl.innerText = String(seconds).padStart(2, '0');
         }
 
         setInterval(updateFinalCountdownTick, 1000);
 
         function renderMatchesSection() {
-            if (typeof DB === 'undefined' || !DB) return;
-
             if (DB.settings && DB.settings.leagueEnded) {
                 document.getElementById('matches-display-area').innerHTML = `
                     <div class="styled-box" style="padding: 30px 20px; text-align: center; margin-top: 10px;">
@@ -713,8 +606,8 @@
                 });
             }
 
-            let finalTeam1 = (DB.finalMatch && DB.finalMatch.team1) ? DB.finalMatch.team1 : (semiFinal.length > 0 ? (getWinnerAndClass(semiFinal[0]).winner || "[طرف 1]") : "[طرف 1]");
-            let finalTeam2 = (DB.finalMatch && DB.finalMatch.team2) ? DB.finalMatch.team2 : (semiFinal.length > 1 ? (getWinnerAndClass(semiFinal[1]).winner || "[طرف 2]") : "[طرف 2]");
+            let finalTeam1 = semiFinal.length > 0 ? (getWinnerAndClass(semiFinal[0]).winner || "[طرف 1]") : "[طرف 1]";
+            let finalTeam2 = semiFinal.length > 1 ? (getWinnerAndClass(semiFinal[1]).winner || "[طرف 2]") : "[طرف 2]";
             let finalMatch = DB.finalMatch || { team1: finalTeam1, team2: finalTeam2, status: 'pending', score1: 0, score2: 0 };
             finalMatch.team1 = finalTeam1;
             finalMatch.team2 = finalTeam2;
@@ -723,7 +616,7 @@
             let isRound2Complete = round2.length > 0 && round2.every(m => m.status === 'finished');
             let isSemiFinalComplete = semiFinal.length > 0 && semiFinal.every(m => m.status === 'finished');
 
-            let isAtFinalStage = (isFinalCountdownEnabled() && finalMatch.status !== 'finished');
+            let isAtFinalStage = (isRound1Complete && isRound2Complete && isSemiFinalComplete && finalMatch.status !== 'finished');
             let countdownBlock = isAtFinalStage ? renderFinalCountdownHtml() : "";
 
             if (isBracketView) {
@@ -922,10 +815,7 @@
             }
         }
 
-        document.addEventListener("DOMContentLoaded", initDashboard);
-        if (document.readyState === "complete" || document.readyState === "interactive") {
-            initDashboard();
-        }
+        renderMatchesSection();
     </script>
 </body>
 </html>
