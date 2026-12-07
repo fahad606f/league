@@ -196,9 +196,9 @@
             font-family: inherit;
         }
 
-        /* عداد النهائي الذهبي الكبير - 4 مربعات: الرقم في الأعلى والنص تحته */
+        /* عداد النهائي - 4 مربعات: الرقم في الأعلى والنص تحته بخط أصغر */
         .final-countdown-box {
-            background: #232c3b;
+            background: #222c3d;
             border: 2px solid var(--gold);
             border-radius: 18px;
             padding: 18px 16px;
@@ -224,7 +224,7 @@
             margin: 0 auto;
         }
         .countdown-unit {
-            background: #283242;
+            background: #273142;
             border: 1.5px solid #d4af37;
             border-radius: 14px;
             padding: 16px 10px 14px 10px;
@@ -241,7 +241,7 @@
             font-variant-numeric: tabular-nums;
         }
         .countdown-label {
-            color: #e8edf5;
+            color: #e6ecf5;
             font-size: 12px;
             font-weight: 600;
             margin-top: 8px;
@@ -397,53 +397,67 @@
     </div>
 
     <script>
-        if (typeof DB !== 'undefined' && DB) {
-            if (DB.settings && DB.settings.showBanner) {
+        const DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+        let isBracketView = false;
+        let fallbackCountdownEndTime = null;
+        let pageRenderedFromDB = false;
+
+        function getActiveDB() {
+            if (typeof DB !== "undefined" && DB && typeof DB === "object") {
+                return DB;
+            }
+            return null;
+        }
+
+        function renderStatsAndMvp(activeDB) {
+            if (!activeDB) return;
+
+            if (activeDB.settings && activeDB.settings.showBanner) {
                 document.getElementById('ad-banner').style.display = 'block';
-                document.getElementById('ad-text').innerText = DB.settings.bannerText || "";
+                document.getElementById('ad-text').innerText = activeDB.settings.bannerText || "";
             }
 
             // يعتمد أولاً على الاسم المختار في DB.lastMvp، وإن لم يكن محدداً يبقى على نجم الجولة الماضية
-            const selectedMvpName = (DB.lastMvp && DB.lastMvp.name) ? DB.lastMvp.name.trim() : "";
+            const selectedMvpName = (activeDB.lastMvp && activeDB.lastMvp.name) ? activeDB.lastMvp.name.trim() : "";
 
             let mvpPlayer = null;
             if (selectedMvpName) {
-                const foundPlayer = Array.isArray(DB.players)
-                    ? DB.players.find(p => p && p.name && p.name.trim() === selectedMvpName)
+                const foundPlayer = Array.isArray(activeDB.players)
+                    ? activeDB.players.find(p => p && p.name && p.name.trim() === selectedMvpName)
                     : null;
 
                 mvpPlayer = foundPlayer || {
                     name: selectedMvpName,
-                    image: (DB.lastMvp && DB.lastMvp.image) || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                    image: (activeDB.lastMvp && activeDB.lastMvp.image) || DEFAULT_AVATAR
                 };
             } else {
-                const playersWithMvp = Array.isArray(DB.players)
-                    ? DB.players.filter(p => p && (Number(p.mvps) || 0) > 0)
+                const playersWithMvp = Array.isArray(activeDB.players)
+                    ? activeDB.players.filter(p => p && (Number(p.mvps) || 0) > 0)
                     : [];
                 mvpPlayer = playersWithMvp.length > 0
                     ? playersWithMvp[playersWithMvp.length - 1]
-                    : { name: "حسام", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png" };
+                    : { name: "حسام", image: DEFAULT_AVATAR };
             }
 
             if (mvpPlayer) {
                 const mvpImgEl = document.getElementById('mvp-img');
                 const mvpNameEl = document.getElementById('mvp-name');
-                if (mvpImgEl) mvpImgEl.src = mvpPlayer.image || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
-                if (mvpNameEl) mvpNameEl.innerText = mvpPlayer.name;
+                if (mvpImgEl) mvpImgEl.src = mvpPlayer.image || DEFAULT_AVATAR;
+                if (mvpNameEl) mvpNameEl.innerText = mvpPlayer.name || "";
             }
 
-            let players = (DB.players || []).slice();
+            let players = (activeDB.players || []).filter(Boolean).slice();
             
             let topScorersHtml = "";
-            let topScorers = players.sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 3);
+            let topScorers = players.slice().sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 3);
             topScorers.forEach((p, index) => {
                 let rank = index + 1;
                 topScorersHtml += `
                 <div class="player-stat-row">
                     <div class="player-info">
                         <div class="rank-box">${rank}</div>
-                        <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
-                        <span>${p.name}</span>
+                        <img src="${p.image || DEFAULT_AVATAR}" class="player-icon" onerror="this.src='${DEFAULT_AVATAR}'"> 
+                        <span>${p.name || ""}</span>
                     </div>
                     <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.goals || 0}</div>
                 </div>`;
@@ -451,23 +465,22 @@
             document.getElementById('top-scorers').innerHTML = topScorersHtml;
 
             let topAssistsHtml = "";
-            let topAssists = players.sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 3);
+            let topAssists = players.slice().sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 3);
             topAssists.forEach((p, index) => {
                 let rank = index + 1;
                 topAssistsHtml += `
                 <div class="player-stat-row">
                     <div class="player-info">
                         <div class="rank-box">${rank}</div>
-                        <img src="${p.image}" class="player-icon" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"> 
-                        <span>${p.name}</span>
+                        <img src="${p.image || DEFAULT_AVATAR}" class="player-icon" onerror="this.src='${DEFAULT_AVATAR}'"> 
+                        <span>${p.name || ""}</span>
                     </div>
                     <div class="score-box" style="padding: 4px 12px; font-size: 16px;">${p.assists || 0}</div>
                 </div>`;
             });
             document.getElementById('top-assists').innerHTML = topAssistsHtml;
+            pageRenderedFromDB = true;
         }
-
-        let isBracketView = false;
 
         function toggleViewMode() {
             isBracketView = !isBracketView;
@@ -493,14 +506,14 @@
         }
 
         function isFinalCountdownEnabled() {
-            return Boolean(typeof DB !== 'undefined' && DB && DB.settings && DB.settings.showFinalCountdown);
+            const activeDB = getActiveDB();
+            return Boolean(activeDB && activeDB.settings && activeDB.settings.showFinalCountdown);
         }
 
-        let fallbackCountdownEndTime = null;
-
         function getFinalCountdownTargetDate() {
-            if (typeof DB !== 'undefined' && DB && DB.settings && DB.settings.finalCountdownTarget) {
-                const parsedDate = new Date(DB.settings.finalCountdownTarget);
+            const activeDB = getActiveDB();
+            if (activeDB && activeDB.settings && activeDB.settings.finalCountdownTarget) {
+                const parsedDate = new Date(activeDB.settings.finalCountdownTarget);
                 if (!isNaN(parsedDate.getTime()) && parsedDate.getTime() > Date.now()) {
                     return parsedDate;
                 }
@@ -564,4 +577,288 @@
             secondsEl.innerText = String(seconds).padStart(2, '0');
         }
 
-        setInterval(updateFinalCountdown
+        setInterval(updateFinalCountdownTick, 1000);
+
+        function renderMatchesSection() {
+            const activeDB = getActiveDB();
+            if (!activeDB) return;
+
+            if (activeDB.settings && activeDB.settings.leagueEnded) {
+                document.getElementById('matches-display-area').innerHTML = `
+                    <div class="styled-box" style="padding: 30px 20px; text-align: center; margin-top: 10px;">
+                        <div style="color: var(--gold); font-size: 20px; font-weight: bold; line-height: 1.6;">
+                            انتهى الدوري وسيبدأ الدوري الجديد قريباً... ⏳
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let round1 = activeDB.matches || [];
+            
+            let round2 = [];
+            for (let i = 0; i < round1.length; i += 2) {
+                let m1 = round1[i];
+                let m2 = round1[i+1];
+                let teamA = getWinnerAndClass(m1).winner || "[متأهل 1]";
+                let teamB = m2 ? (getWinnerAndClass(m2).winner || "[متأهل 2]") : "---";
+                
+                let savedM = (activeDB.round2Matches && activeDB.round2Matches[Math.floor(i/2)]) ? activeDB.round2Matches[Math.floor(i/2)] : null;
+                round2.push({
+                    team1: teamA,
+                    team2: teamB,
+                    score1: savedM ? savedM.score1 : 0,
+                    score2: savedM ? savedM.score2 : 0,
+                    status: savedM ? savedM.status : 'pending'
+                });
+            }
+
+            let semiFinal = [];
+            let hasCustomSemiFinal = Array.isArray(activeDB.semiFinalMatches) && activeDB.semiFinalMatches.length > 0;
+            let semiFinalCount = hasCustomSemiFinal ? activeDB.semiFinalMatches.length : Math.ceil(round2.length / 2);
+
+            for (let i = 0; i < semiFinalCount; i++) {
+                let m1 = round2[i * 2];
+                let m2 = round2[i * 2 + 1];
+                let autoTeamA = getWinnerAndClass(m1).winner || "[متأهل دور 2 - 1]";
+                let autoTeamB = m2 ? (getWinnerAndClass(m2).winner || "[متأهل دور 2 - 2]") : "---";
+
+                let savedM = hasCustomSemiFinal ? activeDB.semiFinalMatches[i] : null;
+                let finalTeamA = (savedM && savedM.team1 !== undefined && savedM.team1 !== "") ? savedM.team1 : autoTeamA;
+                let finalTeamB = (savedM && savedM.team2 !== undefined && savedM.team2 !== "") ? savedM.team2 : autoTeamB;
+
+                semiFinal.push({
+                    team1: finalTeamA,
+                    team2: finalTeamB,
+                    score1: savedM ? savedM.score1 : 0,
+                    score2: savedM ? savedM.score2 : 0,
+                    status: savedM ? savedM.status : 'pending'
+                });
+            }
+
+            let finalTeam1 = semiFinal.length > 0 ? (getWinnerAndClass(semiFinal[0]).winner || "[طرف 1]") : "[طرف 1]";
+            let finalTeam2 = semiFinal.length > 1 ? (getWinnerAndClass(semiFinal[1]).winner || "[طرف 2]") : "[طرف 2]";
+            let finalMatch = activeDB.finalMatch || { team1: finalTeam1, team2: finalTeam2, status: 'pending', score1: 0, score2: 0 };
+            finalMatch.team1 = finalTeam1;
+            finalMatch.team2 = finalTeam2;
+
+            let isRound1Complete = round1.length > 0 && round1.every(m => m.status === 'finished');
+            let isRound2Complete = round2.length > 0 && round2.every(m => m.status === 'finished');
+            let isSemiFinalComplete = semiFinal.length > 0 && semiFinal.every(m => m.status === 'finished');
+
+            let isAtFinalStage = (isRound1Complete && isRound2Complete && isSemiFinalComplete && finalMatch.status !== 'finished');
+            let countdownBlock = isAtFinalStage ? renderFinalCountdownHtml() : "";
+
+            if (isBracketView) {
+                let renderCard = (m, label) => {
+                    let s1 = m && m.status === 'finished' ? m.score1 : '-';
+                    let s2 = m && m.status === 'finished' ? m.score2 : '-';
+                    let res = getWinnerAndClass(m);
+                    
+                    return `
+                    <div class="mini-node-card">
+                        <div style="font-size: 7.5px; color: var(--text-muted); text-align: center; margin-bottom: 1px;">${label}</div>
+                        <div class="mini-row"><span class="mini-team-txt ${res.t1Class}">${m ? (m.team1 || '---') : '---'}</span><span class="mini-score-badge">${s1}</span></div>
+                        <div class="mini-row"><span class="mini-team-txt ${res.t2Class}">${m ? (m.team2 || '---') : '---'}</span><span class="mini-score-badge">${s2}</span></div>
+                    </div>`;
+                };
+
+                let r1Html = ""; round1.forEach((m, idx) => { r1Html += renderCard(m, `مباراة ${idx+1}`); });
+                let r2Html = ""; round2.forEach((m, idx) => { r2Html += renderCard(m, `دور 2 - ${idx+1}`); });
+                let sfHtml = ""; semiFinal.forEach((m, idx) => { sfHtml += renderCard(m, `نصف نهائي ${idx+1}`); });
+
+                let finalHtml = `
+                <div class="hub-trophy-title">🏆 بطل الدوري</div>
+                ${renderCard(finalMatch, "النهائي الكبير")}
+                `;
+
+                let bracketHtml = `
+                ${countdownBlock}
+                <div class="bracket-scroll-wrapper">
+                    <div class="bracket-master-container">
+                        <div style="font-size: 10px; color: var(--gold); margin-bottom: 6px; font-weight: bold; text-align: center;">
+                            📊 مسار الأدوار الشجري (متزامن تلقائياً)
+                        </div>
+                        <div class="tree-columns-flex">
+                            <div class="tree-round-col" style="max-width: 110px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">الدور الأول</div>
+                                ${r1Html}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 100px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">الدور الثاني</div>
+                                ${r2Html}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 120px; justify-content: center;">
+                                ${finalHtml}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 100px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">نصف النهائي</div>
+                                ${sfHtml || '<div style="font-size:9px;color:var(--text-muted);">---</div>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                
+                document.getElementById('matches-display-area').innerHTML = bracketHtml;
+                updateFinalCountdownTick();
+
+            } else {
+                let matchesHtml = "";
+                let globalMatchIndex = 1;
+
+                if (!isRound1Complete) {
+                    round1.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+                        
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span>${boxLabel} (الدور الأول)</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else if (round2.length > 0 && !isRound2Complete) {
+                    round2.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span style="color:var(--gold);">🔄 الدور الثاني</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else if (semiFinal.length > 0 && !isSemiFinalComplete) {
+                    semiFinal.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span style="color:var(--gold);">⚔️ نصف النهائي</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else {
+                    let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                    let score1 = finalMatch.status === 'finished' ? finalMatch.score1 : '0';
+                    let score2 = finalMatch.status === 'finished' ? finalMatch.score2 : '0';
+                    let res = getWinnerAndClass(finalMatch);
+                    if(finalMatch.status === "finished") {
+                        t1Class = res.t1Class; 
+                        t2Class = res.t2Class;
+                        if(res.t1Class === "winner") check1 = "✅";
+                        if(res.t2Class === "winner") check2 = "✅";
+                    }
+
+                    matchesHtml += `
+                    ${countdownBlock}
+                    <div class="styled-box generated-box" style="border: 2px solid var(--gold); background: rgba(55,40,85,0.9);">
+                        <div class="box-header">
+                            <span style="color:var(--gold); font-weight:bold;">🏆 النهائي الكبير</span>
+                            <span>المباراة الختامية</span>
+                        </div>
+                        <hr class="box-divider">
+                        <div class="box-content">
+                            <div class="team-name team-right ${t1Class}" style="color:var(--gold);">${check1} ${finalMatch.team1}</div>
+                            <div class="score-container">
+                                <div class="score-box">${score1}</div>
+                                <div>VS</div>
+                                <div class="score-box">${score2}</div>
+                            </div>
+                            <div class="team-name team-left ${t2Class}" style="color:var(--gold);">${finalMatch.team2} ${check2}</div>
+                        </div>
+                    </div>`;
+                }
+
+                document.getElementById('matches-display-area').innerHTML = matchesHtml;
+                updateFinalCountdownTick();
+            }
+        }
+
+        function bootPage() {
+            const activeDB = getActiveDB();
+            if (activeDB) {
+                renderStatsAndMvp(activeDB);
+                renderMatchesSection();
+            }
+        }
+
+        bootPage();
+        window.addEventListener("load", function () {
+            if (!pageRenderedFromDB) {
+                bootPage();
+            }
+        });
+    </script>
+</body>
+</html>
