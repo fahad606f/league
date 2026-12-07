@@ -193,7 +193,7 @@
             font-family: inherit;
         }
 
-        /* عداد النهائي الذهبي الكبير في مربع واحد وبجانب بعض من اليسار لليمين */
+        /* عداد النهائي الذهبي الكبير في مربع واحد ومن اليسار لليمين */
         .final-countdown-box {
             background: linear-gradient(135deg, rgba(255, 215, 0, 0.14), rgba(36, 52, 86, 0.96));
             border: 2px solid var(--gold);
@@ -207,18 +207,40 @@
             color: var(--gold);
             font-size: 16px;
             font-weight: bold;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
-        .final-countdown-line {
-            color: var(--gold);
-            font-size: 32px;
-            font-weight: 900;
-            letter-spacing: 1px;
+        .final-countdown-row {
+            display: inline-flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 8px;
             direction: ltr;
             unicode-bidi: isolate;
+            color: var(--gold);
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
-            overflow-x: auto;
+        }
+        .cd-slot {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .cd-num {
+            font-size: 32px;
+            font-weight: 900;
+            line-height: 1.05;
+        }
+        .cd-sub {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-top: 2px;
+            opacity: 0.92;
+        }
+        .cd-sep {
+            font-size: 32px;
+            font-weight: 900;
+            line-height: 1.05;
         }
 
         /* الشجرة المصغرة */
@@ -455,7 +477,6 @@
             if (rawValue instanceof Date) return rawValue;
 
             let str = String(rawValue).trim();
-            // إذا كان التاريخ بصيغة YYYY-MM-DD HH:mm:ss بدون T نحوله لصيغة قياسية
             if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(str)) {
                 str = str.replace(/\s+/, 'T');
             }
@@ -475,30 +496,44 @@
             return `
             <div id="final-countdown-wrapper" class="final-countdown-box">
                 <div class="final-countdown-title">⏳ العد التنازلي للمباراة النهائية</div>
-                <div class="final-countdown-line" id="cd-inline-text">0ايام : 00 : 00 : 00</div>
+                <div class="final-countdown-row" id="cd-inline-text">
+                    <span class="cd-slot"><span class="cd-num" id="cd-d">0</span><span class="cd-sub" id="cd-d-lbl">ايام</span></span>
+                    <span class="cd-sep">:</span>
+                    <span class="cd-slot"><span class="cd-num" id="cd-h">00</span><span class="cd-sub">ساعات</span></span>
+                    <span class="cd-sep">:</span>
+                    <span class="cd-slot"><span class="cd-num" id="cd-m">00</span><span class="cd-sub">دقائق</span></span>
+                    <span class="cd-sep">:</span>
+                    <span class="cd-slot"><span class="cd-num" id="cd-s">00</span><span class="cd-sub">ثواني</span></span>
+                </div>
             </div>`;
         }
 
-        function formatDaysWord(days) {
-            if (days === 1) return "1يوم";
-            if (days === 2) return "2ايام";
-            return days + "ايام";
+        function formatDaysLabel(days) {
+            if (days === 1) return "يوم";
+            if (days === 2) return "يومان";
+            return "ايام";
         }
 
         function updateFinalCountdownTick() {
-            const cdEl = document.getElementById('cd-inline-text');
-            if (!cdEl) return;
+            const dEl = document.getElementById('cd-d');
+            const dLblEl = document.getElementById('cd-d-lbl');
+            const hEl = document.getElementById('cd-h');
+            const mEl = document.getElementById('cd-m');
+            const sEl = document.getElementById('cd-s');
+            if (!dEl || !hEl || !mEl || !sEl) return;
 
             const targetTime = getFinalCountdownTargetDate().getTime();
-            const nowTime = Date.now();
-            const diffMs = targetTime - nowTime;
+            const diffMs = targetTime - Date.now();
 
             if (isNaN(targetTime) || diffMs <= 0) {
-                cdEl.innerText = "0ايام : 00 : 00 : 00";
+                dEl.innerText = "0";
+                if (dLblEl) dLblEl.innerText = "ايام";
+                hEl.innerText = "00";
+                mEl.innerText = "00";
+                sEl.innerText = "00";
                 return;
             }
 
-            // تحويل الفارق إلى ثوانٍ صحيحة واقعية (60 ثانية في الدقيقة، 60 دقيقة في الساعة، 24 ساعة في اليوم)
             const totalSeconds = Math.floor(diffMs / 1000);
             const days = Math.floor(totalSeconds / 86400);
             const remainingAfterDays = totalSeconds % 86400;
@@ -507,12 +542,11 @@
             const minutes = Math.floor(remainingAfterHours / 60);
             const seconds = remainingAfterHours % 60;
 
-            const daysPart = formatDaysWord(days);
-            const hoursPart = String(hours).padStart(2, '0');
-            const minutesPart = String(minutes).padStart(2, '0');
-            const secondsPart = String(seconds).padStart(2, '0');
-
-            cdEl.innerText = `${daysPart} : ${hoursPart} : ${minutesPart} : ${secondsPart}`;
+            dEl.innerText = String(days);
+            if (dLblEl) dLblEl.innerText = formatDaysLabel(days);
+            hEl.innerText = String(hours).padStart(2, '0');
+            mEl.innerText = String(minutes).padStart(2, '0');
+            sEl.innerText = String(seconds).padStart(2, '0');
         }
 
         setInterval(updateFinalCountdownTick, 1000);
