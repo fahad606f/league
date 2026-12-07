@@ -4,7 +4,10 @@ const DB = {
     settings: {
         showBanner: true,
         bannerText: "🚨 المباراة القادمة النهـــائي   (( ابوخالد+فارس ❌ فهداليامي+نواف أحمد ))🏆",
-        leagueEnded: false
+        leagueEnded: false,
+        // إعدادات عداد النهائي الذهبي الكبير (تفعيل/إخفاء + وقت النهائي)
+        showFinalCountdown: true,
+        finalCountdownTarget: "2026-12-10T21:00:00"
     },
 
     lastMvp: {
@@ -51,29 +54,4 @@ const DB = {
         { team1: "وليد+ عيد", score1: 10, team2: "خالد+ خالد", score2: 18, status: "finished" },
         { team1: "صنهات+ عبدالمجيد", score1: 9, team2: "حسام +فيصل", score2: 11, status: "finished" },
         { team1: "عبدالله+ ريان", score1: 8, team2: "فهد +نواف احمد", score2: 9, status: "finished" },
-        { team1: "مشعل+ مشاري ", score1: 1, team2: "---", score2: 0, status: "finished" }
-    ],
-
-    round2Matches: [
-        { team1: "سامي+ علي", score1: 0, team2: "ابوخالد+ فارس", score2: 3, status: "finished" },
-        { team1: "خالد+ خالد", score1: 12, team2: "حسام +فيصل", score2: 11, status: "finished" },
-        { team1: "فهد +نواف احمد", score1: 11, team2: "مشعل+ مشاري ", score2: 10, status: "finished" }
-    ],
-
-    semiFinalMatches: [
-        { team1: "ابوخالد+ فارس", score1: 1, team2: "خالد+ خالد", score2: 0, status: "finished" },
-        { team1: "فهد +نواف احمد", score1: 13, team2: "---", score2: 12, status: "finished" }
-    ],
-
-    finalMatch: {
-        team1: "ابوخالد+ فارس", score1: 0,
-        team2: "[طرف 2]", score2: 0,
-        status: "pending"
-    },
-
-    history: [
-        { season: "الدوري الرمضاني", winners: ["بسام", "خالد فايز"] },
-        { season: "الدوري 1", winners: ["فهد اليامي"] },
-        { season: "الدوري 2", winners: ["⏳.."] }
-    ]
-};
+        { team1: "
