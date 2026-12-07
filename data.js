@@ -6,6 +6,9 @@ const DB = {
         bannerText: "🚨 المباراة القادمة النهـــائي   (( ابوخالد+فارس ❌ فهداليامي+نواف أحمد ))🏆",
         leagueEnded: false,
         showFinalCountdown: true,
+        finalCountdownDayName: "الخميس",
+        finalCountdownNextWeek: false,
+        finalCountdownTime: "21:00:00",
         finalCountdownTarget: "2026-12-10T21:00:00"
     },
 
