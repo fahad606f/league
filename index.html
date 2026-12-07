@@ -391,7 +391,8 @@
                 <button type="button" class="toggle-btn" id="toggleViewBtn" onclick="toggleViewMode()">🔀 عرض شجري</button>
             </div>
         </div>
-        
+
+        <div id="countdown-top-area"></div>
         <div id="matches-display-area"></div>
     </div>
 
@@ -400,39 +401,6 @@
             var DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
             var isBracketView = false;
             var resolvedDB = null;
-
-            var FALLBACK_DB = {
-                settings: {
-                    showBanner: false,
-                    bannerText: "",
-                    leagueEnded: false,
-                    showFinalCountdown: true,
-                    finalCountdownTarget: "2026-12-10T21:00:00"
-                },
-                lastMvp: {
-                    name: "مشاري",
-                    image: DEFAULT_AVATAR
-                },
-                players: [
-                    { name: "مشاري", goals: 5, assists: 3, mvps: 1, image: DEFAULT_AVATAR },
-                    { name: "محمد فيصل", goals: 4, assists: 4, mvps: 0, image: DEFAULT_AVATAR },
-                    { name: "فارس", goals: 3, assists: 2, mvps: 0, image: DEFAULT_AVATAR },
-                    { name: "ابوخالد", goals: 2, assists: 3, mvps: 0, image: DEFAULT_AVATAR }
-                ],
-                matches: [
-                    { team1: "ابوخالد + فارس", team2: "مشاري + محمد فيصل", score1: 2, score2: 1, status: "finished" },
-                    { team1: "فهد + نواف + احمد", team2: "مهند + عبدالعزيز", score1: 3, score2: 1, status: "finished" }
-                ],
-                round2Matches: [],
-                semiFinalMatches: [],
-                finalMatch: {
-                    team1: "ابوخالد + فارس",
-                    team2: "فهد + نواف + احمد",
-                    status: "pending",
-                    score1: 0,
-                    score2: 0
-                }
-            };
 
             function getActiveDB() {
                 if (resolvedDB && typeof resolvedDB === "object") {
@@ -446,18 +414,18 @@
                     resolvedDB = window.DB;
                     return resolvedDB;
                 }
-                return FALLBACK_DB;
+                return null;
             }
 
             function loadDataJsFallback() {
-                if (typeof fetch !== "function") return;
+                if (getActiveDB() || typeof fetch !== "function") return;
                 fetch("data.js?v=" + Date.now(), { cache: "no-store" })
                     .then(function (res) {
                         if (!res.ok) throw new Error("fetch failed");
                         return res.text();
                     })
                     .then(function (codeText) {
-                        if (!codeText) return;
+                        if (!codeText || getActiveDB()) return;
                         var extracted = null;
                         try {
                             var fn = new Function(codeText + "; return (typeof DB !== 'undefined') ? DB : (window.DB || null);");
@@ -490,54 +458,49 @@
 
             function isFinalCountdownEnabled() {
                 var activeDB = getActiveDB();
-                var settings = (activeDB && activeDB.settings) ? activeDB.settings : {};
-                if (settings.showFinalCountdown === false || activeDB.showFinalCountdown === false) {
-                    return false;
-                }
+                if (!activeDB) return false;
+                var settings = (activeDB.settings && typeof activeDB.settings === "object") ? activeDB.settings : {};
+                var finalMatch = (activeDB.finalMatch && typeof activeDB.finalMatch === "object") ? activeDB.finalMatch : {};
+                if (settings.leagueEnded === true) return false;
+                if (settings.showFinalCountdown === false || activeDB.showFinalCountdown === false) return false;
+                if (finalMatch.status === "finished") return false;
                 return true;
             }
 
-            function parseTargetTimestamp(rawTarget) {
-                if (rawTarget === undefined || rawTarget === null || rawTarget === "") {
-                    return null;
-                }
-                if (typeof rawTarget === "number" && isFinite(rawTarget)) {
-                    return rawTarget < 1e12 ? rawTarget * 1000 : rawTarget;
-                }
-                var str = String(rawTarget).trim();
-                if (!str) return null;
+            function getDayIndexFromName(dayName) {
+                if (!dayName) return null;
+                var clean = String(dayName)
+                    .trim()
+                    .replace(/\s+/g, "")
+                    .replace(/[أإآ]/g, "ا")
+                    .replace(/ى/g, "ي")
+                    .replace(/ة/g, "ه");
 
-                if (/^\d+$/.test(str)) {
-                    var num = Number(str);
-                    return num < 1e12 ? num * 1000 : num;
-                }
+                var dayMap = {
+                    "الاحد": 0, "احد": 0, "sunday": 0, "sun": 0,
+                    "الاثنين": 1, "اثنين": 1, "monday": 1, "mon": 1,
+                    "الثلاثاء": 2, "ثلاثاء": 2, "tuesday": 2, "tue": 2,
+                    "الاربعاء": 3, "اربعاء": 3, "wednesday": 3, "wed": 3,
+                    "الخميس": 4, "خميس": 4, "thursday": 4, "thu": 4,
+                    "الجمعه": 5, "جمعه": 5, "friday": 5, "fri": 5,
+                    "السبت": 6, "سبت": 6, "saturday": 6, "sat": 6
+                };
 
-                var dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
-                if (dmyMatch) {
-                    var day = Number(dmyMatch[1]);
-                    var month = Number(dmyMatch[2]) - 1;
-                    var year = Number(dmyMatch[3]);
-                    var hr = Number(dmyMatch[4] || 0);
-                    var mn = Number(dmyMatch[5] || 0);
-                    var sc = Number(dmyMatch[6] || 0);
-                    var dmyDate = new Date(year, month, day, hr, mn, sc);
-                    if (!isNaN(dmyDate.getTime())) {
-                        return dmyDate.getTime();
-                    }
-                }
+                return (dayMap[clean] !== undefined) ? dayMap[clean] : null;
+            }
 
-                var normalized = str.replace(/\//g, "-").replace(" ", "T");
-                var parsed = new Date(normalized);
-                if (!isNaN(parsed.getTime())) {
-                    return parsed.getTime();
-                }
-
-                var fallbackParsed = new Date(str);
-                if (!isNaN(fallbackParsed.getTime())) {
-                    return fallbackParsed.getTime();
-                }
-
-                return null;
+            function parseTimeParts(timeStr) {
+                var defaults = { hours: 20, minutes: 0, seconds: 0 };
+                if (!timeStr) return defaults;
+                var parts = String(timeStr).trim().split(":");
+                var h = Number(parts[0]);
+                var m = Number(parts[1] || 0);
+                var s = Number(parts[2] || 0);
+                return {
+                    hours: isFinite(h) ? h : 20,
+                    minutes: isFinite(m) ? m : 0,
+                    seconds: isFinite(s) ? s : 0
+                };
             }
 
             function getFinalCountdownTargetTimestamp() {
@@ -545,56 +508,49 @@
                 if (!activeDB) return null;
 
                 var settings = (activeDB.settings && typeof activeDB.settings === "object") ? activeDB.settings : {};
-                var finalMatch = (activeDB.finalMatch && typeof activeDB.finalMatch === "object") ? activeDB.finalMatch : {};
 
-                var candidateKeys = [
-                    "finalCountdownTarget",
-                    "finalCountdown",
-                    "finalMatchDate",
-                    "finalMatchTime",
-                    "finalDate",
-                    "finalTime",
-                    "countdownTarget",
-                    "countdownDate",
-                    "countdownTime",
-                    "countdown",
-                    "matchDate",
-                    "matchTime",
-                    "targetDate",
-                    "targetTime",
-                    "endTime",
-                    "deadline"
-                ];
-
-                var sources = [settings, activeDB, finalMatch];
-                for (var s = 0; s < sources.length; s++) {
-                    var src = sources[s];
-                    for (var k = 0; k < candidateKeys.length; k++) {
-                        var key = candidateKeys[k];
-                        if (src[key] !== undefined && src[key] !== null && src[key] !== "") {
-                            var ts = parseTargetTimestamp(src[key]);
-                            if (ts !== null) {
-                                return ts;
-                            }
-                        }
+                if (settings.finalCountdownTarget) {
+                    var directDate = new Date(String(settings.finalCountdownTarget).replace(" ", "T"));
+                    if (!isNaN(directDate.getTime())) {
+                        return directDate.getTime();
                     }
                 }
 
-                var d = Number(settings.countdownDays ?? activeDB.countdownDays ?? 0) || 0;
-                var h = Number(settings.countdownHours ?? activeDB.countdownHours ?? 0) || 0;
-                var m = Number(settings.countdownMinutes ?? activeDB.countdownMinutes ?? 0) || 0;
-                var sec = Number(settings.countdownSeconds ?? activeDB.countdownSeconds ?? 0) || 0;
-                var extraMs = (((d * 86400) + (h * 3600) + (m * 60) + sec) * 1000);
-                if (extraMs > 0) {
-                    return Date.now() + extraMs;
+                var targetDayIdx = getDayIndexFromName(settings.finalCountdownDayName);
+                if (targetDayIdx === null) return null;
+
+                var now = new Date();
+                var currentDayIdx = now.getDay();
+                var daysDiff = (targetDayIdx - currentDayIdx + 7) % 7;
+
+                if (settings.finalCountdownNextWeek === true) {
+                    daysDiff += 7;
                 }
 
-                return null;
+                var tp = parseTimeParts(settings.finalCountdownTime);
+                var target = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate() + daysDiff,
+                    tp.hours,
+                    tp.minutes,
+                    tp.seconds,
+                    0
+                );
+
+                return target.getTime();
             }
 
-            function renderFinalCountdownHtml() {
-                if (!isFinalCountdownEnabled()) return "";
-                return (
+            function renderFinalCountdownBox() {
+                var topArea = document.getElementById("countdown-top-area");
+                if (!topArea) return;
+
+                if (!isFinalCountdownEnabled()) {
+                    topArea.innerHTML = "";
+                    return;
+                }
+
+                topArea.innerHTML =
                     '<div id="final-countdown-wrapper" class="final-countdown-box">' +
                         '<div class="final-countdown-title">⏳ العد التنازلي للمباراة النهائية</div>' +
                         '<div class="countdown-line-wrap">' +
@@ -614,8 +570,9 @@
                                 '<div class="countdown-slot-num" id="cd-seconds">00</div>' +
                             '</div>' +
                         '</div>' +
-                    '</div>'
-                );
+                    '</div>';
+
+                updateFinalCountdownTick();
             }
 
             function updateFinalCountdownTick() {
@@ -734,6 +691,8 @@
                 var displayArea = document.getElementById('matches-display-area');
                 if (!activeDB || !displayArea) return;
 
+                renderFinalCountdownBox();
+
                 if (activeDB.settings && activeDB.settings.leagueEnded) {
                     displayArea.innerHTML =
                         '<div class="styled-box" style="padding: 30px 20px; text-align: center; margin-top: 10px;">' +
@@ -801,9 +760,6 @@
                 var isRound2Complete = round2.length > 0 && round2.every(function (m) { return m.status === 'finished'; });
                 var isSemiFinalComplete = semiFinal.length > 0 && semiFinal.every(function (m) { return m.status === 'finished'; });
 
-                var isAtFinalStage = (isRound1Complete && isRound2Complete && isSemiFinalComplete && finalMatch.status !== 'finished');
-                var countdownBlock = isAtFinalStage ? renderFinalCountdownHtml() : "";
-
                 if (isBracketView) {
                     var renderCard = function (m, label) {
                         var s1 = m && m.status === 'finished' ? (Number(m.score1) || 0) : '-';
@@ -831,7 +787,6 @@
                         renderCard(finalMatch, "النهائي الكبير");
 
                     var bracketHtml =
-                        countdownBlock +
                         '<div class="bracket-scroll-wrapper">' +
                             '<div class="bracket-master-container">' +
                                 '<div style="font-size: 10px; color: var(--gold); margin-bottom: 6px; font-weight: bold; text-align: center;">' +
@@ -858,7 +813,6 @@
                         '</div>';
 
                     displayArea.innerHTML = bracketHtml;
-                    updateFinalCountdownTick();
                 } else {
                     var matchesHtml = "";
                     var globalMatchIndex = 1;
@@ -972,7 +926,6 @@
                         }
 
                         matchesHtml +=
-                            countdownBlock +
                             '<div class="styled-box generated-box" style="border: 2px solid var(--gold); background: rgba(55,40,85,0.9);">' +
                                 '<div class="box-header">' +
                                     '<span style="color:var(--gold); font-weight:bold;">🏆 النهائي الكبير</span>' +
@@ -992,7 +945,6 @@
                     }
 
                     displayArea.innerHTML = matchesHtml;
-                    updateFinalCountdownTick();
                 }
             }
 
