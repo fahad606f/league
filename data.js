@@ -12,8 +12,8 @@ const DB = {
     },
 
     lastMvp: {
-        name: "حسام",
-        image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+        name: "علي",
+        image: "images/IMG_0452.jpeg"
     },
 
     players: [
@@ -25,7 +25,7 @@ const DB = {
         { name: "محمد فيصل", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 14, assists: 32, mvps: 1 },
         { name: "نواف احمد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 6, assists: 3, mvps: 1 },
         { name: "وليدالغامدي", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 4, mvps: 0 },
-        { name: "علي", image: "images/IMG_0452.jpeg", goals: 14, assists: 4, mvps: 0 },
+        { name: "علي", image: "images/IMG_0452.jpeg", goals: 14, assists: 4, mvps: 1 },
         { name: "فارس", image: "images/IMG_0451.jpeg", goals: 8, assists: 2, mvps: 1 },
         { name: "مهند", image: "images/IMG_0446.jpeg", goals: 3, assists: 4, mvps: 0 },
         { name: "محمد فهد", image: "images/IMG_0482.jpeg", goals: 6, assists: 3, mvps: 0 },
@@ -44,7 +44,7 @@ const DB = {
         { name: "يزن", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 0, assists: 0, mvps: 0 },
         { name: "فيصل", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 4, mvps: 0 },
         { name: "خالدمحمد ", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 0, mvps: 0 },
-        { name: "حسام", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 9, assists: 4, mvps: 1 },
+        { name: "حسام", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 9, assists: 4, mvps: 0 },
         { name: "عبدالله المنتشري", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 0, mvps: 0 },
         { name: "صنهات", image: "images/IMG_0477.jpeg", goals: 0, assists: 1, mvps: 0 }
     ],
