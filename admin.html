@@ -27,8 +27,6 @@
 
         *, *::before, *::after { box-sizing: border-box; }
 
-        /* تم حذف شاشة الدخول نهائياً وباتت اللوحة تفتح مباشرة */
-
         #admin-panel { max-width: 420px; margin: 0 auto; text-align: right; width: 100%; padding: 0 5px; display: block; }
         
         .panel-section {
@@ -153,4 +151,239 @@
             background: var(--green); color: white; padding: 14px 28px; font-size: 18px;
             font-weight: bold; border: none; border-radius: 10px; cursor: pointer; width: 100%; max-width: 280px;
         }
-        .success-alert { color: var(--green); font-weight: bold
+        .success-alert { color: var(--green); font-weight: bold; margin-top: 8px; display: none; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="admin-panel">
+        <h1 style="color: var(--gold); text-align: center; margin-bottom: 18px; font-size: 22px;">⚙️ لوحة إدارة دوري الأبطال</h1>
+
+        <div class="panel-section mvp-box-highlight">
+            <h3><span>🌟 تحديد نجم الجولة (MVP)</span></h3>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>اختر اللاعب الفائز بنجم الجولة:</label>
+                <select id="mvp-box-select" onchange="handleMvpBoxChange(this.value)"></select>
+            </div>
+            <div class="mvp-current-badge" id="mvp-current-summary">نجم الجولة الحالي: ---</div>
+        </div>
+
+        <div class="panel-section">
+            <h3><span>📢 إعدادات الإعلان (البنر)</span></h3>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>نص الإعلان المتحرك:</label>
+                <input type="text" id="edit-banner-text">
+            </div>
+            <div class="form-group">
+                <label>حالة الإعلان:</label>
+                <select id="edit-banner-show">
+                    <option value="true">إظهار</option>
+                    <option value="false">إخفاء</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <h3><span>🏁 حالة الدوري العامة</span></h3>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>حالة منافسات الدوري:</label>
+                <select id="edit-league-ended">
+                    <option value="false">الدوري جارٍ (عرض المباريات)</option>
+                    <option value="true">انتهى الدوري (عرض رسالة انتهاء الدوري)</option>
+                </select>
+            </div>
+        </div>
+
+        <details class="panel-section">
+            <summary>
+                <div class="summary-content">
+                    <span>⏳ عداد النهائي وموعد المباراة</span>
+                </div>
+            </summary>
+            <div style="margin-top: 10px;">
+                <div class="form-group">
+                    <label>إظهار عداد النهائي:</label>
+                    <select id="edit-show-countdown">
+                        <option value="true">مفعل</option>
+                        <option value="false">مخفي</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>يوم المباراة (متجدد حسب تاريخ الجوال):</label>
+                    <select id="edit-countdown-day">
+                        <option value="الأحد">الأحد</option>
+                        <option value="الإثنين">الإثنين</option>
+                        <option value="الثلاثاء">الثلاثاء</option>
+                        <option value="الأربعاء">الأربعاء</option>
+                        <option value="الخميس">الخميس</option>
+                        <option value="الجمعة">الجمعة</option>
+                        <option value="السبت">السبت</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الأسبوع:</label>
+                    <select id="edit-countdown-week">
+                        <option value="false">الأسبوع الحالي</option>
+                        <option value="true">الأسبوع القادم (بعد أسبوع)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>وقت بداية المباراة (6:00 م - 9:30 م):</label>
+                    <select id="edit-countdown-time">
+                        <option value="18:00:00">6:00 مساءً</option>
+                        <option value="18:30:00">6:30 مساءً</option>
+                        <option value="19:00:00">7:00 مساءً</option>
+                        <option value="19:30:00">7:30 مساءً</option>
+                        <option value="20:00:00">8:00 مساءً</option>
+                        <option value="20:30:00">8:30 مساءً</option>
+                        <option value="21:00:00">9:00 مساءً</option>
+                        <option value="21:30:00">9:30 مساءً</option>
+                    </select>
+                </div>
+            </div>
+        </details>
+
+        <details class="panel-section">
+            <summary>
+                <div class="summary-content">
+                    <span>👥 إحصائيات اللاعبين ونجم الجولة</span>
+                    <button type="button" class="btn-add" onclick="event.preventDefault(); addPlayer();">➕ إضافة لاعب</button>
+                </div>
+            </summary>
+            <p style="font-size:14px; color:var(--gold); margin-top:10px; text-align: right;">⭐ تفعيل (MVP) يحول اللاعب لنجم الجولة ويزيد عداد جوائزه تلقائياً (+1):</p>
+            <div class="players-grid" id="players-edit-container"></div>
+        </details>
+
+        <details class="panel-section">
+            <summary>
+                <div class="summary-content">
+                    <span>⚔️ إدارة المواجهات والأدوار</span>
+                    <button type="button" class="btn-add" onclick="event.preventDefault(); addMatch();">➕ إضافة مباراة</button>
+                </div>
+            </summary>
+            <p style="font-size:13px; color:var(--text-muted); margin:10px 0 8px 0; text-align: right;">إدارة تدريجية تلقائية (الدور الأول ← الثاني ← نصف النهائي ← النهائي):</p>
+            <div id="matches-edit-container" style="margin-top: 10px;"></div>
+        </details>
+
+        <div class="panel-section">
+            <h3>
+                <span>🏆 السجل الشرفي والبطولات</span>
+                <button type="button" class="btn-add" onclick="addHistorySeason()">➕ إضافة بطولة</button>
+            </h3>
+            <div id="history-edit-container" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="action-bar">
+            <button type="button" class="save-btn" onclick="generateNewDataFile()">💾 توليد ونسخ الكود</button>
+            <div id="success-msg" class="success-alert">تم النسخ! الصقه في ملف data.js</div>
+        </div>
+    </div>
+
+    <script>
+        let workingData = {
+            settings: {
+                showBanner: true,
+                bannerText: "",
+                leagueEnded: false,
+                showFinalCountdown: true,
+                finalCountdownDayName: "الخميس",
+                finalCountdownNextWeek: false,
+                finalCountdownTime: "21:00:00"
+            },
+            lastMvp: { name: "", image: "" },
+            players: [],
+            matches: [],
+            round2Matches: [],
+            semiFinalMatches: [],
+            finalMatch: null,
+            history: []
+        };
+
+        try {
+            if (typeof DB !== 'undefined' && DB) {
+                workingData = Object.assign(workingData, JSON.parse(JSON.stringify(DB)));
+            }
+        } catch (e) {
+            console.log("استخدام البيانات الافتراضية");
+        }
+
+        if (!workingData.settings || typeof workingData.settings !== 'object') {
+            workingData.settings = {};
+        }
+        workingData.settings.showBanner = Boolean(workingData.settings.showBanner);
+        workingData.settings.bannerText = workingData.settings.bannerText || "";
+        workingData.settings.leagueEnded = Boolean(workingData.settings.leagueEnded);
+        workingData.settings.showFinalCountdown = workingData.settings.showFinalCountdown !== false;
+        workingData.settings.finalCountdownDayName = workingData.settings.finalCountdownDayName || "الخميس";
+        workingData.settings.finalCountdownNextWeek = Boolean(workingData.settings.finalCountdownNextWeek);
+        workingData.settings.finalCountdownTime = workingData.settings.finalCountdownTime || "21:00:00";
+
+        if (!workingData.lastMvp || typeof workingData.lastMvp !== 'object') {
+            workingData.lastMvp = { name: "", image: "" };
+        }
+        if (!Array.isArray(workingData.players)) workingData.players = [];
+        if (!Array.isArray(workingData.matches)) workingData.matches = [];
+        if (!Array.isArray(workingData.round2Matches)) workingData.round2Matches = [];
+        if (!Array.isArray(workingData.semiFinalMatches)) workingData.semiFinalMatches = [];
+        if (!Array.isArray(workingData.history)) workingData.history = [];
+
+        let previousMvpName = workingData.lastMvp.name || "";
+
+        function initAdminSafe() {
+            try {
+                loadAdminData();
+            } catch (err) {
+                console.error("خطأ في تحميل البيانات:", err);
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initAdminSafe);
+        } else {
+            initAdminSafe();
+        }
+
+        function renderMvpBoxControls() {
+            const selectEl = document.getElementById('mvp-box-select');
+            const summaryEl = document.getElementById('mvp-current-summary');
+            if (!selectEl || !summaryEl) return;
+
+            const currentName = (workingData.lastMvp && workingData.lastMvp.name) || "";
+            let optionsHtml = `<option value="">-- اختر نجم الجولة --</option>`;
+            workingData.players.forEach((p, idx) => {
+                if (!p || !p.name) return;
+                const selected = p.name === currentName ? "selected" : "";
+                optionsHtml += `<option value="${idx}" ${selected}>${p.name} (MVP: ${p.mvps \vert{}\vert{} 0})</option>`; }); selectEl.innerHTML = optionsHtml; summaryEl.innerText = currentName ? `نجم الجولة الحالي: ${currentName}` : "نجم الجولة الحالي: غير محدد";
+        }
+
+        function handleMvpBoxChange(val) {
+            if (val === "") return;
+            const idx = parseInt(val, 10);
+            if (!isNaN(idx) && workingData.players[idx]) {
+                handleMvpSelection(idx);
+            }
+        }
+
+        function loadAdminData() {
+            document.getElementById('edit-banner-text').value = workingData.settings.bannerText || "";
+            document.getElementById('edit-banner-show').value = workingData.settings.showBanner ? "true" : "false";
+            document.getElementById('edit-league-ended').value = workingData.settings.leagueEnded ? "true" : "false";
+            document.getElementById('edit-show-countdown').value = workingData.settings.showFinalCountdown ? "true" : "false";
+            document.getElementById('edit-countdown-day').value = workingData.settings.finalCountdownDayName || "الخميس";
+            document.getElementById('edit-countdown-week').value = workingData.settings.finalCountdownNextWeek ? "true" : "false";
+            document.getElementById('edit-countdown-time').value = workingData.settings.finalCountdownTime || "21:00:00";
+
+            renderMvpBoxControls();
+            renderPlayers();
+            renderMatches();
+            renderHistory();
+        }
+
+        function renderPlayers() {
+            let playersHtml = "";
+            workingData.players.forEach((p, index) => {
+                let isCurrentMvp = (workingData.lastMvp && workingData.lastMvp.name === p.name) ? "checked" : "";
+                playersHtml += `
+                <div class="player-edit-card">
+                    <div class="player-header">
+                        <div style="display:flex; align-items:center; gap
