@@ -394,6 +394,53 @@
     <script>
         let isBracketView = false;
 
+        const ARABIC_WEEKDAYS = [
+            "الأحد",
+            "الإثنين",
+            "الثلاثاء",
+            "الأربعاء",
+            "الخميس",
+            "الجمعة",
+            "السبت"
+        ];
+
+        const MATCH_TIME_SLOTS = [
+            "18:00:00",
+            "18:30:00",
+            "19:00:00",
+            "19:30:00",
+            "20:00:00",
+            "20:30:00",
+            "21:00:00",
+            "21:30:00"
+        ];
+
+        // يبني قائمة من 15 يوماً (من اليوم الفعلي الحالي 0 وحتى نفس اليوم بعد أسبوعين 14) بأسماء الأيام
+        function getRollingDaysList() {
+            const now = new Date();
+            const baseStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            const list = [];
+
+            for (let offset = 0; offset <= 14; offset++) {
+                const d = new Date(baseStart);
+                d.setDate(baseStart.getDate() + offset);
+                const dayName = ARABIC_WEEKDAYS[d.getDay()];
+                const label = offset === 0
+                    ? `${dayName} (اليوم)`
+                    : offset === 14
+                        ? `${dayName} (بعد أسبوعين)`
+                        : dayName;
+
+                list.push({
+                    index: offset,
+                    dayName: dayName,
+                    label: label,
+                    dateObj: d
+                });
+            }
+            return list;
+        }
+
         function initDashboard() {
             if (typeof DB === 'undefined' || !DB) return;
 
@@ -473,22 +520,81 @@
         }
 
         function parseCountdownTarget(rawValue) {
-            if (!rawValue) return new Date(Date.now() + 24 * 60 * 60 * 1000);
-            if (rawValue instanceof Date) return rawValue;
+            if (!rawValue) return null;
+            if (rawValue instanceof Date) return isNaN(rawValue.getTime()) ? null : rawValue;
 
             let str = String(rawValue).trim();
             if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(str)) {
                 str = str.replace(/\s+/, 'T');
             }
             let parsed = new Date(str);
-            if (!isNaN(parsed.getTime())) return parsed;
+            return isNaN(parsed.getTime()) ? null : parsed;
+        }
 
-            return new Date(Date.now() + 24 * 60 * 60 * 1000);
+        function resolveTimeSlot(rawTime) {
+            if (!rawTime) return "21:00:00";
+            const clean = String(rawTime).trim();
+            if (MATCH_TIME_SLOTS.includes(clean)) return clean;
+            if (/^\d{2}:\d{2}$/.test(clean)) return clean + ":00";
+            return "21:00:00";
         }
 
         function getFinalCountdownTargetDate() {
-            const raw = (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings.finalCountdownTarget : null;
-            return parseCountdownTarget(raw);
+            const settings = (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings : {};
+            const rollingDays = getRollingDaysList();
+
+            // إذا تم تحديد رقم اليوم المتجدد (0 حتى 14) في DB.settings
+            if (typeof settings.finalCountdownDayIndex === "number" && !isNaN(settings.finalCountdownDayIndex)) {
+                const clampedIndex = Math.max(0, Math.min(14, Math.floor(settings.finalCountdownDayIndex)));
+                const chosenDay = rollingDays[clampedIndex];
+                const timeStr = resolveTimeSlot(settings.finalCountdownTime);
+                const [hh, mm, ss] = timeStr.split(":").map(Number);
+
+                return new Date(
+                    chosenDay.dateObj.getFullYear(),
+                    chosenDay.dateObj.getMonth(),
+                    chosenDay.dateObj.getDate(),
+                    hh || 21,
+                    mm || 0,
+                    ss || 0,
+                    0
+                );
+            }
+
+            // أو إذا تم تحديد اسم اليوم مباشرة (مثل "الخميس") مع تحديد هل هو الأسبوع الثاني
+            if (typeof settings.finalCountdownDayName === "string" && settings.finalCountdownDayName.trim() !== "") {
+                const targetName = settings.finalCountdownDayName.trim();
+                const startSearch = settings.finalCountdownNextWeek ? 7 : 0;
+                let found = null;
+
+                for (let i = startSearch; i < rollingDays.length; i++) {
+                    if (rollingDays[i].dayName === targetName) {
+                        found = rollingDays[i];
+                        break;
+                    }
+                }
+                if (!found) {
+                    found = rollingDays.find(d => d.dayName === targetName) || rollingDays[0];
+                }
+
+                const timeStr = resolveTimeSlot(settings.finalCountdownTime);
+                const [hh, mm, ss] = timeStr.split(":").map(Number);
+
+                return new Date(
+                    found.dateObj.getFullYear(),
+                    found.dateObj.getMonth(),
+                    found.dateObj.getDate(),
+                    hh || 21,
+                    mm || 0,
+                    ss || 0,
+                    0
+                );
+            }
+
+            const parsedDirect = parseCountdownTarget(settings.finalCountdownTarget);
+            if (parsedDirect) return parsedDirect;
+
+            return new Date(Date.now() + 24 * 60 * 60 * 1000);
         }
 
         function renderFinalCountdownHtml() {
