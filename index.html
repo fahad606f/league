@@ -196,7 +196,7 @@
             font-family: inherit;
         }
 
-        /* عداد النهائي الذهبي - 00:00:00:00 وتحته ايام:ساعات:دقائق:ثواني */
+        /* عداد النهائي الأفقي: 00:00:00:00 وتحته ايام:ساعات:دقائق:ثواني */
         .final-countdown-box {
             background: #222c3d;
             border: 2px solid var(--gold);
@@ -221,7 +221,7 @@
             border: 1.5px solid #d4af37;
             border-radius: 14px;
             padding: 16px 12px;
-            max-width: 420px;
+            max-width: 440px;
             margin: 0 auto;
             direction: ltr;
         }
@@ -391,56 +391,267 @@
     </div>
 
     <script>
-        const DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
-        let isBracketView = false;
-        let fallbackCountdownEndTime = null;
-        let pageRenderedFromDB = false;
+        (function () {
+            var DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+            var isBracketView = false;
+            var fallbackCountdownEndTime = null;
+            var pageRenderedFromDB = false;
 
-        function getActiveDB() {
-            if (typeof DB !== "undefined" && DB && typeof DB === "object") {
-                return DB;
-            }
-            return null;
-        }
-
-        function renderStatsAndMvp(activeDB) {
-            if (!activeDB) return;
-
-            if (activeDB.settings && activeDB.settings.showBanner) {
-                document.getElementById('ad-banner').style.display = 'block';
-                document.getElementById('ad-text').innerText = activeDB.settings.bannerText || "";
+            function getActiveDB() {
+                if (typeof DB !== "undefined" && DB && typeof DB === "object") {
+                    return DB;
+                }
+                return null;
             }
 
-            // يعتمد أولاً على الاسم المختار في DB.lastMvp، وإن لم يكن محدداً يبقى على نجم الجولة الماضية
-            const selectedMvpName = (activeDB.lastMvp && activeDB.lastMvp.name) ? activeDB.lastMvp.name.trim() : "";
+            function renderStatsAndMvp(activeDB) {
+                try {
+                    if (!activeDB) return;
 
-            let mvpPlayer = null;
-            if (selectedMvpName) {
-                const foundPlayer = Array.isArray(activeDB.players)
-                    ? activeDB.players.find(p => p && p.name && p.name.trim() === selectedMvpName)
-                    : null;
+                    if (activeDB.settings && activeDB.settings.showBanner) {
+                        var bannerEl = document.getElementById('ad-banner');
+                        var adTextEl = document.getElementById('ad-text');
+                        if (bannerEl) bannerEl.style.display = 'block';
+                        if (adTextEl) adTextEl.innerText = activeDB.settings.bannerText || "";
+                    }
 
-                mvpPlayer = foundPlayer || {
-                    name: selectedMvpName,
-                    image: (activeDB.lastMvp && activeDB.lastMvp.image) || DEFAULT_AVATAR
-                };
-            } else {
-                const playersWithMvp = Array.isArray(activeDB.players)
-                    ? activeDB.players.filter(p => p && (Number(p.mvps) || 0) > 0)
-                    : [];
-                mvpPlayer = playersWithMvp.length > 0
-                    ? playersWithMvp[playersWithMvp.length - 1]
-                    : { name: "حسام", image: DEFAULT_AVATAR };
+                    // يعتمد أولاً على الاسم المختار في DB.lastMvp، وإن لم يكن محدداً يبقى على نجم الجولة الماضية
+                    var selectedMvpName = (activeDB.lastMvp && activeDB.lastMvp.name) ? String(activeDB.lastMvp.name).trim() : "";
+
+                    var mvpPlayer = null;
+                    if (selectedMvpName) {
+                        var foundPlayer = Array.isArray(activeDB.players)
+                            ? activeDB.players.find(function (p) { return p && p.name && String(p.name).trim() === selectedMvpName; })
+                            : null;
+
+                        mvpPlayer = foundPlayer || {
+                            name: selectedMvpName,
+                            image: (activeDB.lastMvp && activeDB.lastMvp.image) || DEFAULT_AVATAR
+                        };
+                    } else {
+                        var playersWithMvp = Array.isArray(activeDB.players)
+                            ? activeDB.players.filter(function (p) { return p && (Number(p.mvps) || 0) > 0; })
+                            : [];
+                        mvpPlayer = playersWithMvp.length > 0
+                            ? playersWithMvp[playersWithMvp.length - 1]
+                            : { name: "حسام", image: DEFAULT_AVATAR };
+                    }
+
+                    if (mvpPlayer) {
+                        var mvpImgEl = document.getElementById('mvp-img');
+                        var mvpNameEl = document.getElementById('mvp-name');
+                        if (mvpImgEl) mvpImgEl.src = mvpPlayer.image || DEFAULT_AVATAR;
+                        if (mvpNameEl) mvpNameEl.innerText = mvpPlayer.name || "";
+                    }
+
+                    var players = Array.isArray(activeDB.players) ? activeDB.players.filter(Boolean).slice() : [];
+
+                    var topScorersHtml = "";
+                    var topScorers = players.slice().sort(function (a, b) { return (Number(b.goals) || 0) - (Number(a.goals) || 0); }).slice(0, 3);
+                    topScorers.forEach(function (p, index) {
+                        var rank = index + 1;
+                        topScorersHtml +=
+                            '<div class="player-stat-row">' +
+                                '<div class="player-info">' +
+                                    '<div class="rank-box">' + rank + '</div>' +
+                                    '<img src="' + (p.image || DEFAULT_AVATAR) + '" class="player-icon" onerror="this.src=\'' + DEFAULT_AVATAR + '\'">' +
+                                    '<span>' + (p.name || "") + '</span>' +
+                                '</div>' +
+                                '<div class="score-box" style="padding: 4px 12px; font-size: 16px;">' + (Number(p.goals) || 0) + '</div>' +
+                            '</div>';
+                    });
+                    var scorersEl = document.getElementById('top-scorers');
+                    if (scorersEl) scorersEl.innerHTML = topScorersHtml;
+
+                    var topAssistsHtml = "";
+                    var topAssists = players.slice().sort(function (a, b) { return (Number(b.assists) || 0) - (Number(a.assists) || 0); }).slice(0, 3);
+                    topAssists.forEach(function (p, index) {
+                        var rank = index + 1;
+                        topAssistsHtml +=
+                            '<div class="player-stat-row">' +
+                                '<div class="player-info">' +
+                                    '<div class="rank-box">' + rank + '</div>' +
+                                    '<img src="' + (p.image || DEFAULT_AVATAR) + '" class="player-icon" onerror="this.src=\'' + DEFAULT_AVATAR + '\'">' +
+                                    '<span>' + (p.name || "") + '</span>' +
+                                '</div>' +
+                                '<div class="score-box" style="padding: 4px 12px; font-size: 16px;">' + (Number(p.assists) || 0) + '</div>' +
+                            '</div>';
+                    });
+                    var assistsEl = document.getElementById('top-assists');
+                    if (assistsEl) assistsEl.innerHTML = topAssistsHtml;
+
+                    pageRenderedFromDB = true;
+                } catch (e) {}
             }
 
-            if (mvpPlayer) {
-                const mvpImgEl = document.getElementById('mvp-img');
-                const mvpNameEl = document.getElementById('mvp-name');
-                if (mvpImgEl) mvpImgEl.src = mvpPlayer.image || DEFAULT_AVATAR;
-                if (mvpNameEl) mvpNameEl.innerText = mvpPlayer.name || "";
+            window.toggleViewMode = function () {
+                isBracketView = !isBracketView;
+                var btn = document.getElementById('toggleViewBtn');
+                if (btn) {
+                    btn.innerText = isBracketView ? "📋 عرض الجدول" : "🔀 عرض شجري";
+                }
+                renderMatchesSection();
+            };
+
+            function getWinnerAndClass(matchObj) {
+                if (!matchObj || matchObj.status !== 'finished') {
+                    return { winner: null, t1Class: "", t2Class: "" };
+                }
+                var s1 = Number(matchObj.score1) || 0;
+                var s2 = Number(matchObj.score2) || 0;
+                if (s1 > s2) {
+                    return { winner: matchObj.team1, t1Class: "winner", t2Class: "loser" };
+                } else if (s2 > s1) {
+                    return { winner: matchObj.team2, t1Class: "loser", t2Class: "winner" };
+                }
+                return { winner: null, t1Class: "", t2Class: "" };
             }
 
-            let players = (activeDB.players || []).filter(Boolean).slice();
-            
-            let topScorersHtml = "";
-            let topScorers = players.slice().sort((a, b
+            function isFinalCountdownEnabled() {
+                var activeDB = getActiveDB();
+                return Boolean(activeDB && activeDB.settings && activeDB.settings.showFinalCountdown);
+            }
+
+            function getFinalCountdownTargetDate() {
+                var activeDB = getActiveDB();
+                if (activeDB && activeDB.settings && activeDB.settings.finalCountdownTarget) {
+                    var parsedDate = new Date(activeDB.settings.finalCountdownTarget);
+                    if (!isNaN(parsedDate.getTime()) && parsedDate.getTime() > Date.now()) {
+                        return parsedDate;
+                    }
+                }
+                if (!fallbackCountdownEndTime) {
+                    fallbackCountdownEndTime = Date.now() + (24 * 60 * 60 * 1000);
+                }
+                return new Date(fallbackCountdownEndTime);
+            }
+
+            function renderFinalCountdownHtml() {
+                if (!isFinalCountdownEnabled()) return "";
+                return (
+                    '<div id="final-countdown-wrapper" class="final-countdown-box">' +
+                        '<div class="final-countdown-title">⏳ العد التنازلي للمباراة النهائية</div>' +
+                        '<div class="countdown-line-wrap">' +
+                            '<div class="countdown-digits-row" id="cd-clock-line">01:00:00:00</div>' +
+                            '<div class="countdown-units-row">ايام:ساعات:دقائق:ثواني</div>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }
+
+            function updateFinalCountdownTick() {
+                try {
+                    var clockEl = document.getElementById('cd-clock-line');
+                    if (!clockEl) return;
+
+                    var targetTime = getFinalCountdownTargetDate().getTime();
+                    var diff = targetTime - Date.now();
+
+                    if (isNaN(targetTime) || diff <= 0) {
+                        fallbackCountdownEndTime = Date.now() + (24 * 60 * 60 * 1000);
+                        diff = fallbackCountdownEndTime - Date.now();
+                    }
+
+                    var totalSeconds = Math.max(0, Math.floor(diff / 1000));
+                    var days = Math.floor(totalSeconds / 86400);
+                    var hours = Math.floor((totalSeconds % 86400) / 3600);
+                    var minutes = Math.floor((totalSeconds % 3600) / 60);
+                    var seconds = totalSeconds % 60;
+
+                    var dStr = String(days).padStart(2, '0');
+                    var hStr = String(hours).padStart(2, '0');
+                    var mStr = String(minutes).padStart(2, '0');
+                    var sStr = String(seconds).padStart(2, '0');
+
+                    clockEl.innerText = dStr + ":" + hStr + ":" + mStr + ":" + sStr;
+                } catch (e) {}
+            }
+
+            setInterval(updateFinalCountdownTick, 1000);
+
+            function renderMatchesSection() {
+                try {
+                    var activeDB = getActiveDB();
+                    var displayArea = document.getElementById('matches-display-area');
+                    if (!activeDB || !displayArea) return;
+
+                    if (activeDB.settings && activeDB.settings.leagueEnded) {
+                        displayArea.innerHTML =
+                            '<div class="styled-box" style="padding: 30px 20px; text-align: center; margin-top: 10px;">' +
+                                '<div style="color: var(--gold); font-size: 20px; font-weight: bold; line-height: 1.6;">' +
+                                    'انتهى الدوري وسيبدأ الدوري الجديد قريباً... ⏳' +
+                                '</div>' +
+                            '</div>';
+                        return;
+                    }
+
+                    var round1 = Array.isArray(activeDB.matches) ? activeDB.matches.filter(Boolean) : [];
+
+                    var round2 = [];
+                    for (var i = 0; i < round1.length; i += 2) {
+                        var m1 = round1[i];
+                        var m2 = round1[i + 1];
+                        var teamA = getWinnerAndClass(m1).winner || "[متأهل 1]";
+                        var teamB = m2 ? (getWinnerAndClass(m2).winner || "[متأهل 2]") : "---";
+
+                        var savedM = (Array.isArray(activeDB.round2Matches) && activeDB.round2Matches[Math.floor(i / 2)]) ? activeDB.round2Matches[Math.floor(i / 2)] : null;
+                        round2.push({
+                            team1: teamA,
+                            team2: teamB,
+                            score1: savedM ? (Number(savedM.score1) || 0) : 0,
+                            score2: savedM ? (Number(savedM.score2) || 0) : 0,
+                            status: savedM ? savedM.status : 'pending'
+                        });
+                    }
+
+                    var semiFinal = [];
+                    var hasCustomSemiFinal = Array.isArray(activeDB.semiFinalMatches) && activeDB.semiFinalMatches.length > 0;
+                    var semiFinalCount = hasCustomSemiFinal ? activeDB.semiFinalMatches.length : Math.ceil(round2.length / 2);
+
+                    for (var j = 0; j < semiFinalCount; j++) {
+                        var sm1 = round2[j * 2];
+                        var sm2 = round2[j * 2 + 1];
+                        var autoTeamA = getWinnerAndClass(sm1).winner || "[متأهل دور 2 - 1]";
+                        var autoTeamB = sm2 ? (getWinnerAndClass(sm2).winner || "[متأهل دور 2 - 2]") : "---";
+
+                        var savedSM = hasCustomSemiFinal ? activeDB.semiFinalMatches[j] : null;
+                        var finalTeamA = (savedSM && savedSM.team1 !== undefined && savedSM.team1 !== "") ? savedSM.team1 : autoTeamA;
+                        var finalTeamB = (savedSM && savedSM.team2 !== undefined && savedSM.team2 !== "") ? savedSM.team2 : autoTeamB;
+
+                        semiFinal.push({
+                            team1: finalTeamA,
+                            team2: finalTeamB,
+                            score1: savedSM ? (Number(savedSM.score1) || 0) : 0,
+                            score2: savedSM ? (Number(savedSM.score2) || 0) : 0,
+                            status: savedSM ? savedSM.status : 'pending'
+                        });
+                    }
+
+                    var finalTeam1 = semiFinal.length > 0 ? (getWinnerAndClass(semiFinal[0]).winner || "[طرف 1]") : "[طرف 1]";
+                    var finalTeam2 = semiFinal.length > 1 ? (getWinnerAndClass(semiFinal[1]).winner || "[طرف 2]") : "[طرف 2]";
+                    var savedFinal = (activeDB.finalMatch && typeof activeDB.finalMatch === "object") ? activeDB.finalMatch : {};
+                    var finalMatch = {
+                        team1: finalTeam1,
+                        team2: finalTeam2,
+                        status: savedFinal.status || 'pending',
+                        score1: Number(savedFinal.score1) || 0,
+                        score2: Number(savedFinal.score2) || 0
+                    };
+
+                    var isRound1Complete = round1.length > 0 && round1.every(function (m) { return m.status === 'finished'; });
+                    var isRound2Complete = round2.length > 0 && round2.every(function (m) { return m.status === 'finished'; });
+                    var isSemiFinalComplete = semiFinal.length > 0 && semiFinal.every(function (m) { return m.status === 'finished'; });
+
+                    var isAtFinalStage = (isRound1Complete && isRound2Complete && isSemiFinalComplete && finalMatch.status !== 'finished');
+                    var countdownBlock = isAtFinalStage ? renderFinalCountdownHtml() : "";
+
+                    if (isBracketView) {
+                        var renderCard = function (m, label) {
+                            var s1 = m && m.status === 'finished' ? (Number(m.score1) || 0) : '-';
+                            var s2 = m && m.status === 'finished' ? (Number(m.score2) || 0) : '-';
+                            var res = getWinnerAndClass(m);
+
+                            return (
+                                '<div class="mini-node-card">' +
+                                    '<div style="font-size: 7.5px; color: var(--text-muted); text-align: center; margin-bottom: 1px;">' + label + '</div>' +
+                                    '<div class="mini-row"><span class="mini-team-txt ' + res.t1Class + '">' + (m ? (m.team1 || '---') : '---') + '</span><span class
