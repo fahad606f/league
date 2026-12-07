@@ -6,10 +6,9 @@ const DB = {
         bannerText: "🚨 المباراة القادمة النهـــائي   (( ابوخالد+فارس ❌ فهداليامي+نواف أحمد ))🏆",
         leagueEnded: false,
         showFinalCountdown: true,
-        finalCountdownDayName: "الخميس",
+        finalCountdownDayName: "الأربعاء",
         finalCountdownNextWeek: false,
-        finalCountdownTime: "21:00:00",
-        finalCountdownTarget: "2026-12-10T21:00:00"
+        finalCountdownTime: "20:00:00"
     },
 
     lastMvp: {
@@ -71,10 +70,8 @@ const DB = {
     ],
 
     finalMatch: {
-        team1: "ابوخالد+ فارس",
-        score1: 0,
-        team2: "فهد +نواف احمد",
-        score2: 0,
+        team1: "ابوخالد+ فارس", score1: 0,
+        team2: "فهد +نواف احمد", score2: 0,
         status: "pending"
     },
 
