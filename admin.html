@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة التحكم الشاملة | دوري الأبطال</title>
-    <script src="data.js?v=2035"></script>
+    <script>
+        document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');
+    </script>
     <style>
         :root {
             --bg-color: #243456; 
@@ -26,6 +28,8 @@
         }
 
         *, *::before, *::after { box-sizing: border-box; }
+
+        /* تم حذف شاشة الدخول نهائياً وباتت اللوحة تفتح مباشرة */
 
         #admin-panel { max-width: 420px; margin: 0 auto; text-align: right; width: 100%; padding: 0 5px; display: block; }
         
@@ -159,6 +163,7 @@
     <div id="admin-panel">
         <h1 style="color: var(--gold); text-align: center; margin-bottom: 18px; font-size: 22px;">⚙️ لوحة إدارة دوري الأبطال</h1>
 
+        <!-- مربع مستقل لتحديد نجم الجولة -->
         <div class="panel-section mvp-box-highlight">
             <h3><span>🌟 تحديد نجم الجولة (MVP)</span></h3>
             <div class="form-group" style="margin-top: 10px;">
@@ -280,110 +285,95 @@
     </div>
 
     <script>
-        let workingData = {
+        const FALLBACK_DB = {
             settings: {
                 showBanner: true,
-                bannerText: "",
+                bannerText: "🚨 المباراة القادمة النهـــائي   (( ابوخالد+فارس ❌ فهداليامي+نواف أحمد ))🏆",
                 leagueEnded: false,
                 showFinalCountdown: true,
                 finalCountdownDayName: "الخميس",
                 finalCountdownNextWeek: false,
                 finalCountdownTime: "21:00:00"
             },
-            lastMvp: { name: "", image: "" },
-            players: [],
-            matches: [],
-            round2Matches: [],
-            semiFinalMatches: [],
-            finalMatch: null,
-            history: []
+            lastMvp: {
+                name: "حسام",
+                image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+            },
+            players: [
+                { name: "ابوسعد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 14, assists: 4, mvps: 0 },
+                { name: "محمدالمساعد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 1, assists: 0, mvps: 0 },
+                { name: "عبدالمجيد", image: "images/default.jpg", goals: 1, assists: 4, mvps: 0 },
+                { name: "عامر عبدالرحمن", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 0, mvps: 1 },
+                { name: "خالد فايز", image: "images/9c1bfff1-2432-492a-a808-486ac0509609.jpeg", goals: 18, assists: 3, mvps: 0 },
+                { name: "محمد فيصل", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 14, assists: 32, mvps: 1 },
+                { name: "نواف احمد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 6, assists: 3, mvps: 1 },
+                { name: "وليدالغامدي", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 4, mvps: 0 },
+                { name: "علي", image: "images/IMG_0452.jpeg", goals: 14, assists: 4, mvps: 0 },
+                { name: "فارس", image: "images/IMG_0451.jpeg", goals: 8, assists: 2, mvps: 1 },
+                { name: "مهند", image: "images/IMG_0446.jpeg", goals: 3, assists: 4, mvps: 0 },
+                { name: "محمد فهد", image: "images/IMG_0482.jpeg", goals: 6, assists: 3, mvps: 0 },
+                { name: "مشاري", image: "images/IMG_0444.jpeg", goals: 5, assists: 2, mvps: 0 },
+                { name: "فهد اليامي", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 16, assists: 11, mvps: 2 },
+                { name: "مشعل", image: "images/IMG_0479.jpeg", goals: 0, assists: 1, mvps: 0 },
+                { name: "ابوخالد", image: "images/dea4a814-f29a-498b-8077-13cab8c6246b.jpeg", goals: 4, assists: 17, mvps: 1 },
+                { name: "سامي", image: "images/IMG_0478.jpeg", goals: 15, assists: 10, mvps: 0 },
+                { name: "مؤيد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 1, assists: 1, mvps: 0 },
+                { name: "وليد الحماد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 1, assists: 1, mvps: 0 },
+                { name: "عبدالله", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 7, assists: 8, mvps: 0 },
+                { name: "ريان", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 4, assists: 8, mvps: 0 },
+                { name: "سلطان", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 6, assists: 3, mvps: 0 },
+                { name: "عيد", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 5, assists: 3, mvps: 0 },
+                { name: "نواف الصبياني", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 2, assists: 0, mvps: 0 },
+                { name: "يزن", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 0, assists: 0, mvps: 0 },
+                { name: "فيصل", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 4, mvps: 0 },
+                { name: "خالدمحمد ", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 0, mvps: 0 },
+                { name: "حسام", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 9, assists: 4, mvps: 1 },
+                { name: "عبدالله المنتشري", image: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", goals: 3, assists: 0, mvps: 0 },
+                { name: "صنهات", image: "images/IMG_0477.jpeg", goals: 0, assists: 1, mvps: 0 }
+            ],
+            matches: [
+                { team1: "سامي+ علي", score1: 10, team2: "محمد فيصل+ محمدفهد", score2: 9, status: "finished" },
+                { team1: "ابوخالد+ فارس", score1: 11, team2: "نواف الصبياني +مؤيد", score2: 5, status: "finished" },
+                { team1: "وليد+ عيد", score1: 10, team2: "خالد+ خالد", score2: 18, status: "finished" },
+                { team1: "صنهات+ عبدالمجيد", score1: 9, team2: "حسام +فيصل", score2: 11, status: "finished" },
+                { team1: "عبدالله+ ريان", score1: 8, team2: "فهد +نواف احمد", score2: 9, status: "finished" },
+                { team1: "مشعل+ مشاري ", score1: 1, team2: "---", score2: 0, status: "finished" }
+            ],
+            round2Matches: [
+                { team1: "سامي+ علي", score1: 0, team2: "ابوخالد+ فارس", score2: 3, status: "finished" },
+                { team1: "خالد+ خالد", score1: 12, team2: "حسام +فيصل", score2: 11, status: "finished" },
+                { team1: "فهد +نواف احمد", score1: 11, team2: "مشعل+ مشاري ", score2: 10, status: "finished" }
+            ],
+            semiFinalMatches: [
+                { team1: "ابوخالد+ فارس", score1: 1, team2: "خالد+ خالد", score2: 0, status: "finished" },
+                { team1: "فهد +نواف احمد", score1: 13, team2: "---", score2: 12, status: "finished" }
+            ],
+            finalMatch: {
+                team1: "ابوخالد+ فارس",
+                score1: 0,
+                team2: "فهد +نواف احمد",
+                score2: 0,
+                status: "pending"
+            },
+            history: [
+                { season: "الدوري الرمضاني", winners: ["بسام", "خالد فايز"] },
+                { season: "الدوري 1", winners: ["فهد اليامي"] },
+                { season: "الدوري 2", winners: ["⏳.."] }
+            ]
         };
 
+        let workingData = JSON.parse(JSON.stringify(FALLBACK_DB));
+
         try {
-            if (typeof DB !== 'undefined' && DB) {
-                workingData = Object.assign(workingData, JSON.parse(JSON.stringify(DB)));
+            if (typeof DB !== 'undefined' && DB && Array.isArray(DB.players) && DB.players.length > 0) {
+                workingData = JSON.parse(JSON.stringify(DB));
             }
         } catch (e) {
-            console.log("استخدام البيانات الافتراضية");
+            console.log("استخدام البيانات الاحتياطية");
         }
 
-        if (!workingData.settings || typeof workingData.settings !== 'object') {
-            workingData.settings = {};
-        }
-        workingData.settings.showBanner = Boolean(workingData.settings.showBanner);
+        if (!workingData.settings) workingData.settings = {};
+        workingData.settings.showBanner = workingData.settings.showBanner !== false;
         workingData.settings.bannerText = workingData.settings.bannerText || "";
         workingData.settings.leagueEnded = Boolean(workingData.settings.leagueEnded);
-        workingData.settings.showFinalCountdown = workingData.settings.showFinalCountdown !== false;
-        workingData.settings.finalCountdownDayName = workingData.settings.finalCountdownDayName || "الخميس";
-        workingData.settings.finalCountdownNextWeek = Boolean(workingData.settings.finalCountdownNextWeek);
-        workingData.settings.finalCountdownTime = workingData.settings.finalCountdownTime || "21:00:00";
-
-        if (!workingData.lastMvp || typeof workingData.lastMvp !== 'object') {
-            workingData.lastMvp = { name: "", image: "" };
-        }
-        if (!Array.isArray(workingData.players)) workingData.players = [];
-        if (!Array.isArray(workingData.matches)) workingData.matches = [];
-        if (!Array.isArray(workingData.round2Matches)) workingData.round2Matches = [];
-        if (!Array.isArray(workingData.semiFinalMatches)) workingData.semiFinalMatches = [];
-        if (!Array.isArray(workingData.history)) workingData.history = [];
-
-        let previousMvpName = workingData.lastMvp.name || "";
-
-        function initAdminSafe() {
-            try {
-                loadAdminData();
-            } catch (err) {
-                console.error("خطأ في تحميل البيانات:", err);
-            }
-        }
-
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initAdminSafe);
-        } else {
-            initAdminSafe();
-        }
-
-        function renderMvpBoxControls() {
-            const selectEl = document.getElementById('mvp-box-select');
-            const summaryEl = document.getElementById('mvp-current-summary');
-            if (!selectEl || !summaryEl) return;
-
-            const currentName = (workingData.lastMvp && workingData.lastMvp.name) || "";
-            let optionsHtml = `<option value="">-- اختر نجم الجولة --</option>`;
-            workingData.players.forEach((p, idx) => {
-                if (!p || !p.name) return;
-                const selected = p.name === currentName ? "selected" : "";
-                optionsHtml += `<option value="${idx}" ${selected}>${p.name} (MVP: ${p.mvps \vert{}\vert{} 0})</option>`; }); selectEl.innerHTML = optionsHtml; summaryEl.innerText = currentName ? `نجم الجولة الحالي: ${currentName}` : "نجم الجولة الحالي: غير محدد";
-        }
-
-        function handleMvpBoxChange(val) {
-            if (val === "") return;
-            const idx = parseInt(val, 10);
-            if (!isNaN(idx) && workingData.players[idx]) {
-                handleMvpSelection(idx);
-            }
-        }
-
-        function loadAdminData() {
-            document.getElementById('edit-banner-text').value = workingData.settings.bannerText || "";
-            document.getElementById('edit-banner-show').value = workingData.settings.showBanner ? "true" : "false";
-            document.getElementById('edit-league-ended').value = workingData.settings.leagueEnded ? "true" : "false";
-            document.getElementById('edit-show-countdown').value = workingData.settings.showFinalCountdown ? "true" : "false";
-            document.getElementById('edit-countdown-day').value = workingData.settings.finalCountdownDayName || "الخميس";
-            document.getElementById('edit-countdown-week').value = workingData.settings.finalCountdownNextWeek ? "true" : "false";
-            document.getElementById('edit-countdown-time').value = workingData.settings.finalCountdownTime || "21:00:00";
-
-            renderMvpBoxControls();
-            renderPlayers();
-            renderMatches();
-            renderHistory();
-        }
-
-        function renderPlayers() {
-            let playersHtml = "";
-            workingData.players.forEach((p, index) => {
-                let isCurrentMvp = (workingData.lastMvp && workingData.lastMvp.name === p.name) ? "checked" : "";
-                playersHtml += `
-                <div class="player-edit-card">
-                    <div class="player-header">
-                        <div style="display:flex; align-items:center; gap
+        workingData.settings.showFinalCountdown = workingData.settings.
