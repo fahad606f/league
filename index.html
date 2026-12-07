@@ -4,10 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>الرئيسية | دوري الأبطال</title>
-    <!-- استدعاء ديناميكي يمنع الكاش ويجلب أحدث نسخة من data.js فوراً -->
-    <script>
-        document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');
-    </script>
+    <script src="data.js"></script>
     <style>
         :root {
             --bg-color: #1a233a; 
@@ -373,7 +370,11 @@
     </div>
 
     <script>
-        if (typeof DB !== 'undefined' && DB) {
+        let isBracketView = false;
+
+        function initDashboard() {
+            if (typeof DB === 'undefined' || !DB) return;
+
             if (DB.settings && DB.settings.showBanner) {
                 document.getElementById('ad-banner').style.display = 'block';
                 document.getElementById('ad-text').innerText = DB.settings.bannerText;
@@ -418,9 +419,9 @@
                 </div>`;
             });
             document.getElementById('top-assists').innerHTML = topAssistsHtml;
-        }
 
-        let isBracketView = false;
+            renderMatchesSection();
+        }
 
         function toggleViewMode() {
             isBracketView = !isBracketView;
@@ -538,4 +539,236 @@
 
             for (let i = 0; i < semiFinalCount; i++) {
                 let m1 = round2[i * 2];
-                let m2 = round2[i * 2 + 1
+                let m2 = round2[i * 2 + 1];
+                let autoTeamA = getWinnerAndClass(m1).winner || "[متأهل دور 2 - 1]";
+                let autoTeamB = m2 ? (getWinnerAndClass(m2).winner || "[متأهل دور 2 - 2]") : "---";
+
+                let savedM = hasCustomSemiFinal ? DB.semiFinalMatches[i] : null;
+                let finalTeamA = (savedM && savedM.team1 !== undefined && savedM.team1 !== "") ? savedM.team1 : autoTeamA;
+                let finalTeamB = (savedM && savedM.team2 !== undefined && savedM.team2 !== "") ? savedM.team2 : autoTeamB;
+
+                semiFinal.push({
+                    team1: finalTeamA,
+                    team2: finalTeamB,
+                    score1: savedM ? savedM.score1 : 0,
+                    score2: savedM ? savedM.score2 : 0,
+                    status: savedM ? savedM.status : 'pending'
+                });
+            }
+
+            let finalTeam1 = (DB.finalMatch && DB.finalMatch.team1) ? DB.finalMatch.team1 : (semiFinal.length > 0 ? (getWinnerAndClass(semiFinal[0]).winner || "[طرف 1]") : "[طرف 1]");
+            let finalTeam2 = (DB.finalMatch && DB.finalMatch.team2) ? DB.finalMatch.team2 : (semiFinal.length > 1 ? (getWinnerAndClass(semiFinal[1]).winner || "[طرف 2]") : "[طرف 2]");
+            let finalMatch = DB.finalMatch || { team1: finalTeam1, team2: finalTeam2, status: 'pending', score1: 0, score2: 0 };
+            finalMatch.team1 = finalTeam1;
+            finalMatch.team2 = finalTeam2;
+
+            let isRound1Complete = round1.length > 0 && round1.every(m => m.status === 'finished');
+            let isRound2Complete = round2.length > 0 && round2.every(m => m.status === 'finished');
+            let isSemiFinalComplete = semiFinal.length > 0 && semiFinal.every(m => m.status === 'finished');
+
+            let isAtFinalStage = (isFinalCountdownEnabled() && finalMatch.status !== 'finished');
+            let countdownBlock = isAtFinalStage ? renderFinalCountdownHtml() : "";
+
+            if (isBracketView) {
+                let renderCard = (m, label) => {
+                    let s1 = m && m.status === 'finished' ? m.score1 : '-';
+                    let s2 = m && m.status === 'finished' ? m.score2 : '-';
+                    let res = getWinnerAndClass(m);
+                    
+                    return `
+                    <div class="mini-node-card">
+                        <div style="font-size: 7.5px; color: var(--text-muted); text-align: center; margin-bottom: 1px;">${label}</div>
+                        <div class="mini-row"><span class="mini-team-txt ${res.t1Class}">${m ? (m.team1 || '---') : '---'}</span><span class="mini-score-badge">${s1}</span></div>
+                        <div class="mini-row"><span class="mini-team-txt ${res.t2Class}">${m ? (m.team2 || '---') : '---'}</span><span class="mini-score-badge">${s2}</span></div>
+                    </div>`;
+                };
+
+                let r1Html = ""; round1.forEach((m, idx) => { r1Html += renderCard(m, `مباراة ${idx+1}`); });
+                let r2Html = ""; round2.forEach((m, idx) => { r2Html += renderCard(m, `دور 2 - ${idx+1}`); });
+                let sfHtml = ""; semiFinal.forEach((m, idx) => { sfHtml += renderCard(m, `نصف نهائي ${idx+1}`); });
+
+                let finalHtml = `
+                <div class="hub-trophy-title">🏆 بطل الدوري</div>
+                ${renderCard(finalMatch, "النهائي الكبير")}
+                `;
+
+                let bracketHtml = `
+                ${countdownBlock}
+                <div class="bracket-scroll-wrapper">
+                    <div class="bracket-master-container">
+                        <div style="font-size: 10px; color: var(--gold); margin-bottom: 6px; font-weight: bold; text-align: center;">
+                            📊 مسار الأدوار الشجري (متزامن تلقائياً)
+                        </div>
+                        <div class="tree-columns-flex">
+                            <div class="tree-round-col" style="max-width: 110px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">الدور الأول</div>
+                                ${r1Html}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 100px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">الدور الثاني</div>
+                                ${r2Html}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 120px; justify-content: center;">
+                                ${finalHtml}
+                            </div>
+                            <div class="tree-round-col" style="max-width: 100px;">
+                                <div style="font-size:8px; color:var(--gold); text-align:center; font-weight:bold;">نصف النهائي</div>
+                                ${sfHtml || '<div style="font-size:9px;color:var(--text-muted);">---</div>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                
+                document.getElementById('matches-display-area').innerHTML = bracketHtml;
+                updateFinalCountdownTick();
+
+            } else {
+                let matchesHtml = "";
+                let globalMatchIndex = 1;
+
+                if (!isRound1Complete) {
+                    round1.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+                        
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span>${boxLabel} (الدور الأول)</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else if (round2.length > 0 && !isRound2Complete) {
+                    round2.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span style="color:var(--gold);">🔄 الدور الثاني</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else if (semiFinal.length > 0 && !isSemiFinalComplete) {
+                    semiFinal.forEach((m) => {
+                        let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                        let score1 = m.status === 'finished' ? m.score1 : '0';
+                        let score2 = m.status === 'finished' ? m.score2 : '0';
+                        let boxLabel = m.status === 'finished' ? 'انتهت' : 'مباراة قادمة';
+                        let boxClass = m.status === 'finished' ? 'styled-box finished-box' : 'styled-box';
+
+                        let res = getWinnerAndClass(m);
+                        if(m.status === "finished") {
+                            t1Class = res.t1Class;
+                            t2Class = res.t2Class;
+                            if(res.t1Class === "winner") check1 = "✅";
+                            if(res.t2Class === "winner") check2 = "✅";
+                        }
+
+                        matchesHtml += `
+                        <div class="${boxClass}">
+                            <div class="box-header">
+                                <span style="color:var(--gold);">⚔️ نصف النهائي</span>
+                                <span>مباراة رقم ${globalMatchIndex++}</span>
+                            </div>
+                            <hr class="box-divider">
+                            <div class="box-content">
+                                <div class="team-name team-right ${t1Class}">${check1} ${m.team1}</div>
+                                <div class="score-container">
+                                    <div class="score-box">${score1}</div>
+                                    <div>VS</div>
+                                    <div class="score-box">${score2}</div>
+                                </div>
+                                <div class="team-name team-left ${t2Class}">${m.team2} ${check2}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else {
+                    let t1Class = "", t2Class = "", check1 = "", check2 = "";
+                    let score1 = finalMatch.status === 'finished' ? finalMatch.score1 : '0';
+                    let score2 = finalMatch.status === 'finished' ? finalMatch.score2 : '0';
+                    let res = getWinnerAndClass(finalMatch);
+                    if(finalMatch.status === "finished") {
+                        t1Class = res.t1Class; 
+                        t2Class = res.t2Class;
+                        if(res.t1Class === "winner") check1 = "✅";
+                        if(res.t2Class === "winner") check2 = "✅";
+                    }
+
+                    matchesHtml += `
+                    ${countdownBlock}
+                    <div class="styled-box generated-box" style="border: 2px solid var(--gold); background: rgba(55,40,85,0.9);">
+                        <div class="box-header">
+                            <span style="color:var(--gold); font-weight:bold;">🏆 النهائي الكبير</span>
+                            <span>المباراة الختامية</span>
+                        </div>
+                        <hr class="box-divider">
+                        <div class="box-content">
+                            <div class="team-name team-right ${t1Class}" style="color:var(--gold);">${check1} ${finalMatch.team1}</div>
+                            <div class="score-container">
+                                <div class="score-box">${score1}</div>
+                                <div>VS</div>
+                                <div class="score-box">${score2}</div>
+                            </div>
+                            <div class="team-name team-left ${t2Class}" style="color:var(--gold);">${finalMatch.team2} ${check2}</div>
+                        </div>
+                    </div>`;
+                }
+
+                document.getElementById('matches-display-area').innerHTML = matchesHtml;
+                updateFinalCountdownTick();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", initDashboard);
+        if (document.readyState === "complete" || document.readyState === "interactive") {
+            initDashboard();
+        }
+    </script>
+</body>
+</html>
