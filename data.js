@@ -78,6 +78,6 @@ const DB = {
     history: [
         { season: "الدوري الرمضاني", winners: ["بسام", "خالد فايز"] },
         { season: "الدوري 1", winners: ["فهد اليامي"] },
-        { season: "الدوري 2", winners: ["⏳.."] }
+        { season: "الدوري 2", winners: ["فهداليامي + نواف احمد"] }
     ]
 };
